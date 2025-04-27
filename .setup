@@ -1,0 +1,83 @@
+Installed Packages
+******************
+Jetstream Livewire
+Spatie Permissions
+Spatie Activity Log
+Spatie Backup
+Sanctum - Default
+Disposable Email
+Gazzle HTTP Client
+Laravel Query Detector
+Laravel Ide Helper
+Simple Software Qr Code
+Biscolab Laravel-Recaptcha
+Simple Software Qr Code
+Laravel Query Detector
+Laravel DebugBar
+
+*****
+GUIDE
+*****
+
+php artisan migrate
+php artisan migrate --path=/database/migrations/2022_07_06_172250_create_subscribers_table.php
+
+Activity Log
+************
+publishing
+php artisan vendor:publish --provider="Spatie\Activitylog\ActivitylogServiceProvider" --tag="activitylog-migrations"
+php artisan vendor:publish --provider="Spatie\Activitylog\ActivitylogServiceProvider" --tag="activitylog-migrations"
+
+php artisan migrate --path=database/migrations/2022_07_16_014103_create_activity_log_table.php
+php artisan migrate --path=database/migrations/2022_07_16_014104_add_event_column_to_activity_log_table.php
+php artisan migrate --path=database/migrations/2022_07_16_014105_add_batch_uuid_column_to_activity_log_table.php
+php artisan migrate
+
+HTTP Client - Guzzle
+********************
+https://laravel.com/docs/9.x/http-client
+https://github.com/guzzle/guzzle
+https://appdividend.com/2022/03/01/laravel-guzzle-http-client/
+
+Sanctum API
+***********
+Already Installed in Laravel 9
+https://dev.to/shanisingh03/laravel-api-authentication-using-laravel-sanctum-edg
+
+Simple Software Qr Code
+***********************
+https://www.simplesoftware.io/#/docs/simple-qrcode
+
+Laravel Ide Helper Dev
+**********************
+https://github.com/barryvdh/laravel-ide-helper#installation
+
+Laravel DebugBar Dev
+********************
+https://github.com/barryvdh/laravel-debugbar
+
+Laravel Query Detector Dev
+**************************
+https://beyondco.de/docs/laravel-query-detector/installation
+
+Spatie backup
+*************
+add files to be included in backup in config/backup.php
+https://spatie.be/docs/laravel-backup/v8/installation-and-setup
+
+Biscolab Laravel-Recaptcha
+**************************
+https://github.com/biscolab/laravel-recaptcha
+https://artisansweb.net/a-guide-on-adding-google-recaptcha-v3-to-your-laravel-website/
+Visit https://www.google.com/recaptcha/admin to get keys
+add the following to .env
+RECAPTCHA_SITE_KEY=
+RECAPTCHA_SECRET_KEY=
+add csrf token in head
+<meta name="csrf-token" content="{{ csrf_token() }}">
+insert the htmlScriptTagJsApi() helper before closing the head tag
+<head>
+    ...
+    ...
+    {!! htmlScriptTagJsApi() !!}
+</head>

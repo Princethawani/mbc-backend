@@ -1,0 +1,68 @@
+[2024-11-21 10:41:08] local.INFO: Detected N+1 Query  
+[2024-11-21 10:41:08] local.INFO: Model: App\Models\Comment
+Relation: App\Models\User
+Num-Called: 2
+Call-Stack:
+#17 /vendor/laravel/framework/src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php:102
+#18 /vendor/laravel/framework/src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php:57
+#19 /vendor/laravel/framework/src/Illuminate/Queue/SerializesModels.php:122
+#22 /vendor/laravel/framework/src/Illuminate/Queue/CallQueuedHandler.php:253
+#23 /vendor/laravel/framework/src/Illuminate/Queue/Jobs/Job.php:213
+#24 /vendor/laravel/framework/src/Illuminate/Queue/Jobs/Job.php:192
+#25 /vendor/laravel/framework/src/Illuminate/Queue/SyncQueue.php:118
+#26 /vendor/laravel/framework/src/Illuminate/Queue/SyncQueue.php:47
+#27 /vendor/laravel/framework/src/Illuminate/Queue/Queue.php:57
+#28 /vendor/laravel/framework/src/Illuminate/Broadcasting/BroadcastManager.php:133
+#31 /vendor/laravel/framework/src/Illuminate/Broadcasting/PendingBroadcast.php:72
+#32 /vendor/laravel/framework/src/Illuminate/Foundation/helpers.php:218
+#34 /vendor/laravel/framework/src/Illuminate/Routing/Controller.php:54
+#35 /vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php:45
+#36 /vendor/laravel/framework/src/Illuminate/Routing/Route.php:262
+#37 /vendor/laravel/framework/src/Illuminate/Routing/Route.php:205
+#38 /vendor/laravel/framework/src/Illuminate/Routing/Router.php:721
+#39 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:128
+#40 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php:50
+#41 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#42 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:127
+#43 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:103
+#44 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:55
+#45 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#46 /vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php:44
+#47 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#48 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:103
+#49 /vendor/laravel/framework/src/Illuminate/Routing/Router.php:723
+  
+[2024-11-21 10:45:20] local.INFO: Detected N+1 Query  
+[2024-11-21 10:45:20] local.INFO: Model: App\Models\Comment
+Relation: App\Models\User
+Num-Called: 2
+Call-Stack:
+#17 /vendor/laravel/framework/src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php:102
+#18 /vendor/laravel/framework/src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php:57
+#19 /vendor/laravel/framework/src/Illuminate/Queue/SerializesModels.php:122
+#22 /vendor/laravel/framework/src/Illuminate/Queue/CallQueuedHandler.php:253
+#23 /vendor/laravel/framework/src/Illuminate/Queue/Jobs/Job.php:213
+#24 /vendor/laravel/framework/src/Illuminate/Queue/Jobs/Job.php:192
+#25 /vendor/laravel/framework/src/Illuminate/Queue/SyncQueue.php:118
+#26 /vendor/laravel/framework/src/Illuminate/Queue/SyncQueue.php:47
+#27 /vendor/laravel/framework/src/Illuminate/Queue/Queue.php:57
+#28 /vendor/laravel/framework/src/Illuminate/Broadcasting/BroadcastManager.php:133
+#31 /vendor/laravel/framework/src/Illuminate/Broadcasting/PendingBroadcast.php:72
+#32 /vendor/laravel/framework/src/Illuminate/Foundation/helpers.php:218
+#34 /vendor/laravel/framework/src/Illuminate/Routing/Controller.php:54
+#35 /vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php:45
+#36 /vendor/laravel/framework/src/Illuminate/Routing/Route.php:262
+#37 /vendor/laravel/framework/src/Illuminate/Routing/Route.php:205
+#38 /vendor/laravel/framework/src/Illuminate/Routing/Router.php:721
+#39 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:128
+#40 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php:50
+#41 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#42 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:127
+#43 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:103
+#44 /vendor/laravel/framework/src/Illuminate/Routing/Middleware/ThrottleRequests.php:55
+#45 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#46 /vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php:44
+#47 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:167
+#48 /vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php:103
+#49 /vendor/laravel/framework/src/Illuminate/Routing/Router.php:723
+  

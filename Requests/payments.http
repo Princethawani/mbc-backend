@@ -1,0 +1,41 @@
+### Push subscription payment
+POST {{host}}/subscribe
+Content-Type: application/json
+Accept: application/json
+Authorization: {{token_type}} {{access_token}}
+
+{
+    "channel": "mpamba",
+    "account_number": "+265888313788",
+    "amount": "100.00",
+    "duration": 7,
+    "period_type":"months",
+    "peer_identifier":"+265888313788",
+
+
+
+    "longitude": "{{longitude}}",
+    "latitude": "{{latitude}}",
+    "country_code": "{{country_code}}"
+}
+
+
+### PAYMENT CALLBACK
+### https://kanema.mibawa.mw/api/payment/service/airtelmoney/callback/mibawa
+POST {{host}}/payment/service/airtelmoney/callback/mibawa
+Content-Type: application/json
+Accept: application/json
+Authorization: {{token_type}} {{access_token}}
+
+{
+    "transaction": {
+        "status_code":"TS",
+        "code":"DP008001023",
+        "airtel_money_id":"MP240508.1646.H85246",
+        "id":"AIRTEL2KANEMAKUSP120240508164545",
+        "message":"You have entered an invalid PIN. Your account will be blocked after 5 invalid trials. Dial 211#, select 7 to reset the PIN."
+    }
+}
+
+### LIST
+https://kanema.mibawa.mw:5443/MibawaStudios/streams/awabiMsoidutSeviLniaMsenoJllewkcalBeihkaG2023_adaptive.m3u8
