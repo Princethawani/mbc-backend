@@ -3,19 +3,26 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use App\Models\User;
 use App\Mail\AccountDeletionConfirmation;
 
 class DeleteAccountController extends Controller
 {
-    //
-    public  function delete() {
+    /* ------------------------------------------------------------------
+     |  Web flow (routes/web.php)
+     * ------------------------------------------------------------------ */
 
+    public function delete()
+    {
         return view('delete-accounts.index');
     }
-    public function get_email(Request $request) {
+
+    public function get_email(Request $request)
+    {
         $request->validate([
             'email' => 'required|email',
         ]);
@@ -41,6 +48,7 @@ class DeleteAccountController extends Controller
 
         return redirect()->route('delete-account')->with('success', 'A confirmation link has been sent to your email. Please check your inbox.');
     }
+
     public function showConfirmAccountDeletion($token)
     {
         $request = DB::table('delete_account_requests')->where('token', $token)->first();
@@ -66,7 +74,7 @@ class DeleteAccountController extends Controller
 
         $user = User::find($request->user_id);
 
-        if($user) {
+        if ($user) {
             DB::table('users')->where('id', $request->user_id)->update(['status' => 'inactive']);
             DB::table('delete_account_requests')->where('token', $token)->update(['status' => 'deleted']);
 
@@ -81,4 +89,94 @@ class DeleteAccountController extends Controller
         return now()->diffInMinutes($request->created_at) > 5;
     }
 
+    /* ------------------------------------------------------------------
+     |  Mobile API (routes/api.php, auth:sanctum)
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Delete the authenticated user's account.
+     */
+    public function deleteAccount(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. Please log in again.',
+                'status' => 0
+            ], 401);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            // Backup user data before deletion
+            DB::table('deleted_users')->insert([
+                'id' => $user->id,
+                'role' => $user->role,
+                'name' => $user->name,
+                'gender' => $user->gender,
+                'dob' => $user->dob,
+                'phone' => $user->phone,
+                'age' => $user->age,
+                'city' => $user->city,
+                'country' => $user->country,
+                'phone_verified_at' => $user->phone_verified_at,
+                'email' => $user->email,
+                'email_verified_at' => $user->email_verified_at,
+                'password' => $user->password,
+                'two_factor_secret' => $user->two_factor_secret,
+                'two_factor_recovery_codes' => $user->two_factor_recovery_codes,
+                'two_factor_confirmed_at' => $user->two_factor_confirmed_at,
+                'remember_token' => $user->remember_token,
+                'current_team_id' => $user->current_team_id,
+                'profile_photo_path' => $user->profile_photo_path,
+                'unique_id' => $user->unique_id,
+                'firebase_token' => $user->firebase_token,
+                'total_web_logins' => $user->total_web_logins,
+                'total_app_logins' => $user->total_app_logins,
+                'status' => 0, // mark as deleted
+                'created_at' => $user->created_at,
+                'updated_at' => now(),
+            ]);
+
+            // Delete all related records
+            DB::table('comments')->where('userId', $user->id)->delete();
+            DB::table('reactions')->where('userId', $user->id)->delete();
+            DB::table('news_reactions')->where('userId', $user->id)->delete();
+            DB::table('news_comments_reactions')->where('userId', $user->id)->delete();
+            DB::table('replies')->where('userId', $user->id)->delete();
+
+            // Delete uploaded profile photo if exists
+            if ($user->profile_photo_path && Storage::exists($user->profile_photo_path)) {
+                Storage::delete($user->profile_photo_path);
+            }
+
+            // Delete access tokens (if using Sanctum or Passport)
+            if (method_exists($user, 'tokens')) {
+                $user->tokens()->delete();
+            }
+
+            // Finally, delete user record
+            $user->delete();
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Account and all related data deleted successfully.',
+                'status' => 1
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete account. Please try again.',
+                'error' => $e->getMessage(),
+                'status' => 0
+            ], 500);
+        }
+    }
 }
