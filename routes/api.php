@@ -11,6 +11,7 @@ use App\Http\Controllers\LiveTVController;
 use App\Http\Controllers\ProgramAppController;
 use App\Helpers\Helper;
 use App\Models\News;
+use App\Http\Controllers\DeleteAccountController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -144,6 +145,8 @@ Route::group(['middleware' => ['auth:sanctum']], function() {
 
     /// Wongani Msumba 22 October, 2024
     Route::post('/store-stream', [\App\Http\Controllers\StreamControllers::class, 'store']);
+
+    Route::post('/account/delete', [DeleteAccountController::class, 'deleteAccount']);
 
 //comments
    

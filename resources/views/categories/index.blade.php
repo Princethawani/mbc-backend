@@ -154,49 +154,38 @@
     <script src="{{asset('')}}cms/js/dashboards-ecommerce.js"></script>
     {{--    <script src="{{asset('')}}cms/js/ui-cards-analytics.js"></script>--}}
     <script>
-        $(document).ready(function() {
-            // When the category selection changes
-            $('.deleteButton').on('click', function() {
+$(document).ready(function() {
+    $('.deleteButton').on('click', function() {
+        var categoryId = $(this).data('id');
 
-                var categoryId = $(this).data('id');
-                // Show confirmation dialog
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the category.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/categories/' + categoryId +'/delete',
-                            type: 'GET',
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
+        Swal.fire({
+            title: 'Are you sure?',
+            text: 'You are about to delete the category.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: '/categories/' + categoryId, // Adjust as needed
+                    type: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}' // pass CSRF token here
+                    },
+                    success: function(response) {
+                        Swal.fire('Deleted!', response.message, 'success');
+                        location.reload();
+                    },
+                    error: function(xhr) {
+                        Swal.fire('Error!', xhr.responseJSON?.error || 'An error occurred.', 'error');
                     }
                 });
-            });
+            }
         });
+    });
+});
 
     </script>
 

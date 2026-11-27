@@ -41,7 +41,7 @@ class CategoryController extends Controller
             'image' => 'image|mimes:jpeg,png,jpg,gif|max:11048',
         ]);
 
-        dd($validatedData);
+//        dd($validatedData);
         $name = $validatedData["name"];
         try {
             $file = $request->file('image');

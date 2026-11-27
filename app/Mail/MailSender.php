@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -11,30 +10,31 @@ class MailSender extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
-    public function __construct($subject, $salutation, $message, $view)
-    {
-        $this->subject = $subject;
-        $this->salutation = $salutation;
-        $this->message = $message;
-        $this->view = $view;
-    }
+    public string $subjectLine;
+    public string $salutation;
+    public string $body;
+    public string $viewTemplate;
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
-    public function build()
-    {
-        return $this->subject("{$this->subject}")
-            ->markdown("{$this->view}", [
-                "salutation"=> $this->salutation,
-                "message"=> $this->message,
+   // public function __construct($subjectLine, $salutation, $body, $viewTemplate)
+   // {
+       // $this->subjectLine = $subjectLine;
+       // $this->salutation = $salutation;
+     //   $this->body = $body;
+   //     $this->viewTemplate = $viewTemplate;
+ //   }
+public function __construct(string $subjectLine, string $salutation, string $body, string $viewTemplate = 'emails.pincode')
+{
+    $this->subjectLine = $subjectLine;
+    $this->salutation = $salutation;
+    $this->body = $body;
+    $this->viewTemplate = trim($viewTemplate); // ensure no whitespace or misformat
+}
+public function build(){
+
+return $this->subject($this->subjectLine)
+            ->markdown($this->viewTemplate, [
+                'salutation' => $this->salutation,
+                'body' => $this->body,
             ]);
-    }
+}
 }

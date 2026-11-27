@@ -1,7 +1,7 @@
 @component('mail::message')
     {{$salutation}}
 
-    {{$message}}
+    {{$body}}
 
     Thanks,
     {{ config('app.name') }}

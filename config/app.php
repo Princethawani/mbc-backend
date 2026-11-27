@@ -169,7 +169,7 @@ return [
         Spatie\Permission\PermissionServiceProvider::class,
         Propaganistas\LaravelDisposableEmail\DisposableEmailServiceProvider::class,
         Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
-        Biscolab\ReCaptcha\ReCaptchaServiceProvider::class,
+//        Biscolab\ReCaptcha\ReCaptchaServiceProvider::class,
         Barryvdh\Debugbar\ServiceProvider::class,
         /*
          * Application Service Providers...

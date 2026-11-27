@@ -44,10 +44,10 @@ class UserController extends Controller
         $validationRules = [
 //            'token'  => 'required|string',
             'name'  => 'required|string',
-            'phone'  => 'required|string|min:10|max:15',
-            'dob'  => 'required',
-            'gender'  => 'required|string|in:male,female',
-            'city'  => 'required|string',
+            'phone'  => 'nullable|string|min:10|max:15',
+            'dob'  => 'nullable',
+            'gender'  => 'nullable|string|in:male,female',
+            'city'  => 'nullable|string',
             'country'  => 'required|string|min:2|max:4',
             'password'  => "required|min:{$this->passwordLength}",
         ];
@@ -678,6 +678,79 @@ class UserController extends Controller
             return Helper::APIResponse(0, "{$e->getMessage()}", $error_code);
         }
     }
+
+
+public function verifyOneTimePassword(Request $request) {
+    // Validation rules for incoming request
+    $validationRules = [
+        'code' => 'required|string|min:6|max:6',  // OTP code must be exactly 6 characters
+        'username' => 'required|string',           // Email or phone
+        'action' => 'required|in:password',        // Action must be 'password'
+    ];
+
+    $validator = Validator::make($request->all(), $validationRules);
+
+    if ($validator->fails()) {
+        $validation_error = Helper::FirstValidationError($validator->errors()->toArray());
+        return Helper::APIResponse(0, "Sorry; {$validation_error}", HTTP_UNPROCESSABLE, ['errors' => $validator->errors()]);
+    }
+
+    DB::beginTransaction();  // Start a transaction
+
+    try {
+        $username = trim($request->username);
+        $action = $request->action;
+
+        // Determine if username is email or phone
+        $usernameColumn = filter_var($username, FILTER_VALIDATE_EMAIL) ? "email" : "phone";
+
+        // Find active user
+        $user = User::where($usernameColumn, $username)
+                    ->where('status', ACTIVE)
+                    ->first();
+
+        if (empty($user)) {
+            throw new Exception("Invalid username {$usernameColumn}");
+        }
+
+        // Find OTP
+        $userOTP = Pincode::selectRaw("ABS(TIME_TO_SEC(TIMEDIFF(NOW(), created_at))) as seconds, user_pincodes.*")
+            ->where([
+                ['code', $request->code],
+                ['username', $username],
+                ['status', PENDING],
+                ['action', $action],
+            ])
+            ->orderBy("id", "DESC")
+            ->first();
+
+        if (empty($userOTP)) {
+            throw new Exception("The code you entered is invalid.");
+        }
+
+        // Check OTP expiry (older than 10 minutes)
+        $otpAge = (int)$userOTP->seconds;
+        if ($otpAge > 600) {
+            $userOTP->status = EXPIRED;
+            $userOTP->status_updated_at = Helper::Timestamp();
+            $userOTP->save();
+            throw new Exception("The code you entered has expired.");
+        }
+
+        // OTP is valid: mark as verified
+        $userOTP->status = VERIFIED;
+        $userOTP->status_updated_at = Helper::Now();
+        $userOTP->save();
+
+        DB::commit();
+
+        return Helper::APIResponse(1, "OTP verified successfully.", HTTP_SUCCESS, []);
+
+    } catch (Exception $e) {
+        DB::rollBack();
+        return Helper::APIResponse(0, $e->getMessage(), HTTP_FAILED);
+    }
+}
 
 
     public function verifyOneTimePasswordAPI2(Request $request) {
@@ -1472,7 +1545,63 @@ class UserController extends Controller
         );
     }
 
-    public function updateUserProfileAPI(Request $request) {
+public function updateUserProfileAPI(Request $request) {
+    try {
+        $profile = $request->user();
+
+        if (!empty($request->name)) {
+            $profile->name = trim(ucwords($request->name));
+        }
+
+        if (!empty($request->phone)) {
+            $profile->phone = trim($request->phone);
+        }
+
+	 // Update gender if provided and currently empty
+            if (!empty($request->gender) && empty($profile->gender)) {
+                $profile->gender = trim($request->gender);
+            }
+
+            // Update city if provided && currently empty
+            if (!empty($request->city) && empty($profile->city)) {
+                $profile->city = trim($request->city);
+            }
+       
+	 if (!empty($request->email)) {
+            $profile->email = trim($request->email);
+        }
+
+        if (!empty($request->dob)) {
+            $profile->dob = Carbon::parse($request->dob)->format('Y-m-d');
+        }
+
+        if ($request->hasFile('image')) {
+            $request->validate([
+                'image' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
+            ]);
+
+            // Delete old image if exists
+            if ($profile->profile_photo_path && file_exists(public_path($profile->profile_photo_path))) {
+                unlink(public_path($profile->profile_photo_path));
+            }
+
+            $image = $request->file('image');
+            $imageName = time() . '.' . $image->getClientOriginalExtension();
+            $image->move(public_path('uploads'), $imageName);
+            $profile->profile_photo_path = 'uploads/' . $imageName;
+        }
+
+        $profile->save();
+        $profile->refresh();
+
+    } catch (Exception $exception) {
+        return Helper::APIResponse(0, $exception->getMessage(), HTTP_FAILED, ['errors' => $exception->getMessage()]);
+    }
+
+    return Helper::APIResponse(1, "Profile updated successfully", HTTP_SUCCESS, $profile->toArray());
+}
+
+    public function updateUserProfileAPI1(Request $request) {
         try {
             $profile = $request->user();
 

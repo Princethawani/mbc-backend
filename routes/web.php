@@ -1,8 +1,16 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Models\Comment;
 use App\Events\CommentPosted;
+use App\Http\Controllers\Auth\LoginController;
+
+//Route::get('/', function () {
+//    return auth()->check()
+  //      ? redirect()->route('dashboard')
+    //    : redirect()->route('login');
+//});
 
 
 Route::redirect("/", 'dashboard');
@@ -17,21 +25,27 @@ Route::post('/get-email', [\App\Http\Controllers\DeleteAccountController::class,
 Route::post('/confirm-delete', [\App\Http\Controllers\DeleteAccountController::class, 'confirm_delete'])->name('confirm-delete');
 Route::get('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'showConfirmAccountDeletion'])->name('confirm-account-deletion-show');
 Route::post('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'confirmAccountDeletion'])->name('confirm-account-deletion');
+Route::view('/privacy', 'privacy');
+Route::get('/privacy', function () {
+    return response()->file(public_path('privacy.html'));
+});
 
 
-Route::middleware([
-    'auth:sanctum',
-    config('jetstream.auth_session'),
-    'verified'
-])->group(function () {
-    /// BY JONES
-    Route::get('signout', function () {
-        auth("web")->logout();
-        return redirect("login");
-    });
+Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(function () {
+ Route::get('signout', function () { auth("web")->logout();
+    return redirect("login");
+   });
+
+//Route::middleware('guest')->group(function () {
+  // Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+  // Route::post('/login', [LoginController::class, 'login']);
+//});
+
+//Route::middleware('auth')->group(function () {
+  //  Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     Route::get('user/index', [\App\Http\Controllers\UserController::class, 'index'])->name('user_index');
-    Route::get('dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/live-tv-radio-streams', [\App\Http\Controllers\DashboardController::class, 'liveTvRadioStreams'])->name('live-tv-radio-streams');
     
     # Live Feed Monitoring Module
@@ -44,21 +58,26 @@ Route::middleware([
      * By Prince Thawani
      * Live Feed Monitoring Module
      */
+
+    // Admin Routes
+    Route::get('/super-user',  [\App\Http\Controllers\AdminController::class, 'display'])->name('super-user');
+    Route::post('/super-user/create', [\App\Http\Controllers\AdminController::class, 'AddAdmin'])->name('super-user.create');
+
     Route::get('/export-programs', [\App\Http\Controllers\CommentController::class, 'exportToExcel'])->name('export.programs');
 
     Route::get('/programs/comments/{programId}', [\App\Http\Controllers\CommentController::class, 'showComments'])->name('programs.comments');
 
     Route::get('/dashboard/live/feed/monitoring/{station?}', [\App\Http\Controllers\LiveStreamController::class, 'feedMonitoringPage'])->name('live_feed_monitor');
+
     Route::post('/dashboard/live/feed/update/channel/mode', [\App\Http\Controllers\LiveStreamController::class, 'updateChannelModeSettings'])->name('live_feed_update_channel_mode');
-    Route::get('/comments/{programid}', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments');
-    // Route::get('/comments/{programid}', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments');
-    // Route::get('/comments', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments');
-   
-    Route::get('/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('comments');
-    Route::get('/comments{programid}', [\App\Http\Controllers\CommentController::class, 'index'])->name('comments.index');
+
+    Route::get('/comments/{programId}', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments.show');
+
+    Route::get('/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('comments.index');
+
     Route::get('/transactions', [\App\Http\Controllers\TransactionController::class, 'index'])->name('transactions.index');
 
-    Route::get('/latest-program', [\App\Http\Controllers\RadioProgramStreamController::class, 'latestProgram']);                                  
+    Route::get('/latest-program', [\App\Http\Controllers\RadioProgramStreamController::class, 'latestProgram']);
 
     Route::get('/programs/latest', [\App\Http\Controllers\TvStreamProgramsController::class, "getCurrentProgram"]);
 
@@ -76,7 +95,7 @@ Route::middleware([
 
     Route::post('/store-stream', [\App\Http\Controllers\StreamControllers::class, 'storeUrls'])->name('post-url');
 
-    Route::get('/podcasts', [\App\Http\Controllers\StreamControllers::class, 'podcast1'])->name('podcasts.index');
+    Route::get('/podcasts', [\App\Http\Controllers\StreamControllers::class, 'podcast1'])->name('podcasts.web.index');
 
 
     /// BY AUSTIN
@@ -86,10 +105,12 @@ Route::middleware([
     Route::get('programs', [\App\Http\Controllers\ProgramController::class, 'index'])->name('programs');
     Route::get('/upload-program', [\App\Http\Controllers\ProgramController::class, 'create'])->name('upload-program');
     Route::post('/search-program', [\App\Http\Controllers\ProgramController::class, 'search'])->name('search-program');
-    Route::post('/store-program', [\App\Http\Controllers\ProgramController::class, 'store'])->name('store-program');
+    Route::post('/store-program', [\App\Http\Controllers\ProgramController::class, 'store'])->name('store-program.web');
     Route::get('/programs/{id}/delete', [\App\Http\Controllers\ProgramController::class, 'delete'])->name('delete-program');
     Route::get('programs/{id}/edit', [\App\Http\Controllers\ProgramController::class, 'edit'])->name('edit-program');
     Route::put('programs/{id}/update', [\App\Http\Controllers\ProgramController::class, 'update'])->name('update-program');
+	Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
            //reports
     Route::get('reports', [\App\Http\Controllers\ReportsController::class, 'index'])->name('reports');
     Route::get('/generate-users-report', [\App\Http\Controllers\ReportsController::class, 'generateUsersReport'])->name('generate-users-report');

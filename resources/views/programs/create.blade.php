@@ -203,7 +203,7 @@
     
                 if (categoryId) {
                     $.ajax({
-                        url: `https://dev.imosys.mw/mbc/sub-categories/${categoryId}/get`,
+                        url: `https://www.portal.mbc.mw/sub-categories/${categoryId}/get`,
                         type: 'GET',
                         success: function (response) {
                             if (response.length > 0) {
@@ -227,7 +227,7 @@
     
                 if (subcategoryId) {
                     $.ajax({
-                        url: `https://dev.imosys.mw/mbc/seasons/${subcategoryId}/get`,
+                        url: `https://www.portal.mbc.mw/seasons/${subcategoryId}/get`,
                         type: 'GET',
                         success: function (response) {
                             if (response.length > 0) {

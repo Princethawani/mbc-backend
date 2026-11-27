@@ -174,7 +174,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/advertisements/' + advertId +'/delete',
+                            url: 'https://www.portal.mbc.mw/advertisements/' + advertId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

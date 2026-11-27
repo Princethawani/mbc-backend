@@ -503,22 +503,37 @@ class CommentController extends Controller
         return response()->json($comments);
     }
 
+	public function getComments($programid)
+{
+    // Fetch comments for a program
+    $getComments = DB::table('comments')
+        ->join('programs', 'comments.programid', '=', 'programs.id')
+        ->join('users', 'comments.userId', '=', 'users.id')
+        ->select('comments.programid', 'comments.content', 'programs.title', 'users.name as user_name', 'comments.created_at')
+        ->where('comments.programid', '=', $programid)
+        ->orderBy('comments.created_at', 'desc')
+        ->get();
+
+    // Return the comments as a JSON response
+    return response()->json($getComments);
+}
+
 
     
-    public function getComments($programid)
-    {
+//    public function getComments($programid)
+  //  {
         // Fetch comments for a program
-        $getComments = DB::table('comments')
-            ->join('programs', 'comments.programid', '=', 'programs.id')
-            ->join('users', 'comments.userId', '=', 'users.id')
-            ->select('comments.programid', 'comments.content', 'programs.title', 'users.name as user_name', 'comments.created_at')
-            ->where('comments.programid', '=', $programid)
-            ->orderBy('comments.created_at', 'desc')
-            ->get();
+    //    $getComments = DB::table('comments')
+      //      ->join('programs', 'comments.programid', '=', 'programs.id')
+        //    ->join('users', 'comments.userId', '=', 'users.id')
+          //  ->select('comments.programid', 'comments.content', 'programs.title', 'users.name as user_name', 'comments.created_at')
+           // ->where('comments.programid', '=', $programid)
+           // ->orderBy('comments.created_at', 'desc')
+           // ->get();
     
         // Return the data to the Blade view
-        return view('programs.usercomments', compact('getComments'));
-    }
+   //     return view('programs.usercomments', compact('getComments'));
+   // }
     
 
    

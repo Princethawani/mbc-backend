@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', "Mibawa: delete account Page")
+@section('title', "MBC: delete account Page")
 
 @section('content')
     <form method="POST" action="{{ route('get-email') }}" id="forgot-password-form" name="forgot-password-form" class="mb-3">

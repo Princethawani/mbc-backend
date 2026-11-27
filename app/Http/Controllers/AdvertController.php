@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\PromoAdvert;
 use App\Helpers\Helper;
-
+use App\Models\advertisement;
 
 class AdvertController extends Controller
 {
@@ -14,29 +14,21 @@ class AdvertController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+   public function index()
 {
     // Get the current date and time
     $currentDateTime = now(); // This uses Laravel's Carbon library for working with dates and times
 
-    $promoAdverts = PromoAdvert::select('id', 'title', 'videoUrl')
+    $promoAdverts = advertisement::select('id', 'title', 'videoUrl')
         ->where('startDate', '<=', $currentDateTime)
         ->where('endDate', '>=', $currentDateTime)
         ->get();
 
-    // Get the APP_URL from the environment
-    $appUrl = env('APP_URL');
-
-    // Append the APP_URL to each video's URL
-    foreach ($promoAdverts as $advertisement) {
-        $advertisement->videoUrl = rtrim($appUrl,'/') . '/' . ltrim($advertisement->videoUrl, '/');
-    }
-
+    // Return the raw video URLs.
     return Helper::APIResponse(1, 'Adverts retrieved successfully', HTTP_SUCCESS, $promoAdverts->toArray());
-
-
-
 }
+
+
 
     /**
      * Show the form for creating a new resource.

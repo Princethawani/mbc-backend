@@ -20,7 +20,7 @@ class AdvertisementController extends Controller
 
 
     public function store(Request $request) {
-//        dd($request->all());
+     //   dd($request->all());
         ini_set("max_execution_time", 3600);
         ini_set("post_max_size", '1024M');
         // Validate the request

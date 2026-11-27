@@ -60,62 +60,65 @@ class ProgramController extends Controller
     }
 
 
-    public function store(Request $request) {
-//        dd($request->all());
-        ini_set("max_execution_time", 3600);
-        ini_set("post_max_size", '1024M');
-        $validatedData = $request->validate([
-            'title' => 'required',
-            'description' => 'required',
-            'category' => 'required',
-            'subcategory' => 'sometimes',
-            'season' => 'sometimes',
-            'thumbnail' => 'image|mimes:jpeg,png,jpg,gif|max:11048',
-            'video' => 'mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime',
-        ]);
-        $categoryId = $validatedData["category"];
-        $subcategoryId = $validatedData["subcategory"];
-        $seasonId = $validatedData["season"];
-        $title = $validatedData["title"];
-        $description = $validatedData["description"];;
-        try {
-            $thumbnail = $request->file('thumbnail');
-            $destinationPath = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $thumbNailName = '_' . time() . '.'. $thumbnail->extension();
-            $thumbNailType = $thumbnail->getClientMimeType();
-            $thumbNailSize = $thumbnail->getSize();
-            $destinationPath = public_path('uploads');
-            $thumbnail_success = $thumbnail->move($destinationPath, $thumbNailName);
-            $thumbnailUrl = asset('uploads/' . $thumbNailName);
+public function store(Request $request)
+{
+    ini_set("max_execution_time", 3600);
+    ini_set("post_max_size", '1024M');
 
-            $video = $request->file("video");
-            $videoName = '_' . time() . '.'. $video->extension();
-            $videoType = $video->getClientMimeType();
-            $videoSize = $video->getSize();
-            $video_success = $video->move($destinationPath, $videoName);
-            $videoUrl = asset('uploads/' . $videoName);
-            if(!$video_success || !$thumbnail_success) {
-                throw new Exception("failed to save files");
-            }
-        }
-        catch (Exception $exception) {
-            return Response::json("{$exception->getMessage()}", 400);
-        }
-        $program = new program();
-        $user = auth()->user();
-        $program->categoryId = $categoryId;
-        $program->subcategoryId = $subcategoryId;
-        $program->seasonId = $seasonId;
-        $program->userId = $user->id;
-        $program->title = $title;
-        $program->description = $description;
-        $program->thumbnailUrl = $thumbnailUrl;
-        $program->videoUrl = $videoUrl;
-        $program->save();
-        return redirect()->back()->with('success', 'Program stored successfully');
+    $validatedData = $request->validate([
+        'title' => 'required',
+        'description' => 'required',
+        'category' => 'required',
+        'subcategory' => 'sometimes',
+        'season' => 'sometimes',
+        'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif|max:11048',
+        'video' => 'required|mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:512000',
+    ]);
+//	dd($validatedData->());
+	
 
+    try {
+        $thumbnail = $request->file('thumbnail');
+        if (!$thumbnail->isValid()) {
+            return back()->withErrors(['thumbnail' => 'Invalid thumbnail file']);
+        }
+        $video = $request->file('video');
+        if (!$video->isValid()) {
+            return back()->withErrors(['video' => 'Invalid video file']);
+        }
+
+        $destinationPath = public_path('uploads');
+
+        $thumbNailName = '_' . time() . '.' . $thumbnail->extension();
+        $thumbnail_success = $thumbnail->move($destinationPath, $thumbNailName);
+        $thumbnailUrl = asset('uploads/' . $thumbNailName);
+
+        $videoName = '_' . time() . '.' . $video->extension();
+        $video_success = $video->move($destinationPath, $videoName);
+        $videoUrl = asset('uploads/' . $videoName);
+
+        if (!$video_success || !$thumbnail_success) {
+            throw new \Exception("Failed to save files");
+        }
+
+    } catch (\Exception $exception) {
+        return redirect()->back()->withErrors(['upload_error' => $exception->getMessage()]);
     }
+
+    $program = new program();
+    $user = auth()->user();
+    $program->categoryId = $validatedData["category"];
+    $program->subcategoryId = $validatedData["subcategory"] ?? null;
+    $program->seasonId = $validatedData["season"] ?? null;
+    $program->userId = $user->id;
+    $program->title = $validatedData["title"];
+    $program->description = $validatedData["description"];
+    $program->thumbnailUrl = $thumbnailUrl;
+    $program->videoUrl = $videoUrl;
+    $program->save();
+
+    return redirect()->back()->with('success', 'Program stored successfully');
+}
 
 
     public function update(Request $request, $id)
@@ -221,4 +224,12 @@ class ProgramController extends Controller
         // Return the search results back to the view
         return redirect()->back()->with('searchResults', $searchResults);
     }
+	public function destroy($id)
+{
+    $category = CategoryApp::findOrFail($id);
+    $category->delete();
+
+    return response()->json(['message' => 'Category deleted successfully.']);
+}
+
 }
