@@ -1303,6 +1303,27 @@ public function verifyOneTimePassword(Request $request) {
 
     
 
+    /**
+     * POST /api/heartbeat
+     * Called by the mobile app every ~60s while in the foreground (and on resume).
+     * Records presence in users.last_seen_at.
+     */
+    public function heartbeatAPI(Request $request) {
+        $now = now();
+
+        // Don't bump users.updated_at every minute: the column has
+        // ON UPDATE CURRENT_TIMESTAMP, so keep its current value explicitly
+        DB::table('users')->where('id', $request->user()->id)->update([
+            'last_seen_at' => $now,
+            'updated_at' => DB::raw('`updated_at`'),
+        ]);
+
+        return Helper::APIResponse(1, "Heartbeat received", HTTP_OK, [
+            'last_seen_at' => $now->toIso8601String(),
+            'next_heartbeat_in' => 60,
+        ]);
+    }
+
     public function logoutAPI(Request $request) {
         try {
             UserSession::LogoutAPI($request->user());
@@ -1546,6 +1567,25 @@ public function verifyOneTimePassword(Request $request) {
     }
 
 public function updateUserProfileAPI(Request $request) {
+    // Reject malformed values (e.g. SQL LIKE wildcards such as "%") and
+    // email/phone already used by another account.
+    $profileValidator = Validator::make($request->all(), [
+        'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($request->user()->id)],
+        'phone' => ['nullable', 'string', 'regex:/^\+?[0-9\s\-()]{9,20}$/', \Illuminate\Validation\Rule::unique('users', 'phone')->ignore($request->user()->id)],
+        // ISO country code, same rule as registration (required once for Google sign-ups)
+        'country' => ['nullable', 'string', 'min:2', 'max:4', 'regex:/^[A-Za-z]+$/'],
+        'gender' => ['nullable', 'string', 'in:male,female,Male,Female,MALE,FEMALE'],
+    ], [
+        'phone.regex' => 'The phone number may only contain digits, spaces, dashes, brackets and a leading +.',
+        'email.unique' => 'This email is already registered to another account.',
+        'phone.unique' => 'This phone number is already registered to another account.',
+    ]);
+
+    if ($profileValidator->fails()) {
+        $validation_error = Helper::FirstValidationError($profileValidator->errors()->toArray());
+        return Helper::APIResponse(0, "{$validation_error}", HTTP_UNPROCESSABLE, ['errors' => $profileValidator->errors()]);
+    }
+
     try {
         $profile = $request->user();
 
@@ -1557,9 +1597,13 @@ public function updateUserProfileAPI(Request $request) {
             $profile->phone = trim($request->phone);
         }
 
+        if (!empty($request->country)) {
+            $profile->country = strtoupper(trim($request->country));
+        }
+
 	 // Update gender if provided and currently empty
             if (!empty($request->gender) && empty($profile->gender)) {
-                $profile->gender = trim($request->gender);
+                $profile->gender = strtolower(trim($request->gender));
             }
 
             // Update city if provided && currently empty
@@ -1586,7 +1630,7 @@ public function updateUserProfileAPI(Request $request) {
             }
 
             $image = $request->file('image');
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
+            $imageName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($image);
             $image->move(public_path('uploads'), $imageName);
             $profile->profile_photo_path = 'uploads/' . $imageName;
         }
@@ -1600,6 +1644,38 @@ public function updateUserProfileAPI(Request $request) {
 
     return Helper::APIResponse(1, "Profile updated successfully", HTTP_SUCCESS, $profile->toArray());
 }
+
+    /**
+     * PATCH /api/profile/country
+     * Sets the country on the authenticated user's profile.
+     * Used by the mobile country gate after Google sign-up (needs_country = true).
+     */
+    public function updateCountryAPI(Request $request) {
+        $validator = Validator::make($request->all(), [
+            // ISO country code, same rule as registration (e.g. "MW")
+            'country' => ['required', 'string', 'min:2', 'max:4', 'regex:/^[A-Za-z]+$/'],
+        ]);
+
+        if ($validator->fails()) {
+            $validation_error = Helper::FirstValidationError($validator->errors()->toArray());
+            return Helper::APIResponse(0, "{$validation_error}", HTTP_UNPROCESSABLE, ['errors' => $validator->errors()]);
+        }
+
+        try {
+            $user = $request->user();
+            $user->country = strtoupper(trim($request->country));
+            $user->save();
+            $user->refresh();
+        }
+        catch (Exception $exception) {
+            return Helper::APIResponse(0, "Failed to update country", HTTP_FAILED);
+        }
+
+        $profile = $user;
+        $needs_country = false;
+
+        return Helper::APIResponse(1, "Country updated successfully", HTTP_SUCCESS, compact('profile', 'needs_country'));
+    }
 
     public function updateUserProfileAPI1(Request $request) {
         try {
@@ -1633,7 +1709,7 @@ public function updateUserProfileAPI(Request $request) {
                 ]);
 
                 $image = $request->file('image');
-                $imageName = time() . '.' . $image->getClientOriginalExtension();
+                $imageName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($image);
 
                 // Make sure the 'uploads' directory exists
                 $image->move(public_path('uploads'), $imageName);

@@ -119,7 +119,7 @@ class SubscriptionController extends Controller
             $transaction->status = 'pending';
             $transaction->payer_user_id = $request->user()->id;
             $transaction->source_ip_address = $request->ip();
-            $transaction->is_sandbox = $sandbox;
+            $transaction->is_sandbox = filter_var($sandbox, FILTER_VALIDATE_BOOLEAN); // NOT NULL column; env may be unset
             $transaction->tier_duration = $request->duration;
             $transaction->tier_type = $request->period_type;
 
@@ -127,23 +127,16 @@ class SubscriptionController extends Controller
                 $transaction->peer_identifier = $request->peer_identifier;
             }
 
-            return $transaction->save();
-
-            // Create the Transaction
-            $transaction = new Transaction();
-            $transaction->amount = $request->amount;
-            $transaction->channel = $request->channel;
-            $transaction->source_account = $request->account_number;
-            $transaction->payee_user_id = $payee_user_id;
-            $transaction->status = 'pending';
-            $transaction->currency_code = 'MWK';
-            $transaction->source_ip_address = $request->ip(); // Laravel Request method to get IP address
             $transaction->save();
-            /**
-             * @Subscription will be created in callback method
-             */
 
-            return Helper::APIResponse(1, "Transaction and subscription processed successfully.", ['transaction_id' => $transaction->id, 'subscription_id' => $subscription->id], HTTP_OK);
+            /**
+             * @Subscription will be created in the callback method once the provider confirms payment
+             */
+            return Helper::APIResponse(1, "Payment request sent. Approve it on your phone to complete the subscription.", HTTP_OK, [
+                'transaction_id' => $transaction->id,
+                'reference' => $transaction->reference,
+                'status' => $transaction->status,
+            ]);
         }
         catch (Exception $exception) {
             return Helper::APIResponse(0, "Error processing request: " . $exception->getMessage(), ["payload"=> $request->all()]);
@@ -245,9 +238,13 @@ class SubscriptionController extends Controller
 //                $lastSubscription->end_date->addDay()
                 // Check for existing active subscription
 
-                $subscribed = SubscriptionHelper::UserHasActiveSubscription(User::find($payee_user_id));
+                // Extend from the end of a still-running subscription, otherwise start now.
+                // (Don't use UserHasActiveSubscription here: it returns true for everyone
+                // while SUBSCRIPTION_ENABLED is off, and there may be no subscription yet.)
                 $lastSubscription = Subscription::where('user_id', $payee_user_id)->orderBy('end_date', 'desc')->first();
-                $startDate = $subscribed ?  $lastSubscription->end_date : Carbon::now();
+                $startDate = ($lastSubscription && $lastSubscription->end_date && $lastSubscription->end_date->isFuture())
+                    ? $lastSubscription->end_date->copy()
+                    : Carbon::now();
 
                 // Create the Subscription
                 $subscription = new Subscription();

@@ -179,7 +179,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/radio-adverts/' + advertId +'/delete',
+                            url: '{{ url('/') }}/radio-adverts/' + advertId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

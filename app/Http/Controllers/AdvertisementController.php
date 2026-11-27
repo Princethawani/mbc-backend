@@ -40,7 +40,7 @@ class AdvertisementController extends Controller
             // File upload
             $file = $request->file('advertVideo');
             $destinationPath = public_path('uploads'); // Use correct destination path
-            $fileName = '_' . time() . '.' . $file->extension(); // Create a unique file name
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file); // Create a unique file name
             $upload_success = $file->move($destinationPath, $fileName); // Move the file to the uploads folder
             $videoUrl = asset('uploads/' . $fileName); // Get the URL of the uploaded file
 
@@ -113,7 +113,7 @@ class AdvertisementController extends Controller
                 }
             }
 
-            $fileName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $fileName);
             $advertisement->videoUrl = 'uploads/' . $fileName;
         }

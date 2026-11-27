@@ -332,14 +332,13 @@ class CommentNewsController extends Controller
     public function reply(Request $request)
     {
         $validatedData = $request->validate([
-            'userId' => 'required',
-            'newsId' => 'required',  
+            'newsId' => 'required',
             'content' => 'required',
             'parentId' => 'required|exists:comments,id',
         ]);
 
         $news_comments = new News_Comment();
-        $news_comments->userId = $validatedData['userId'];
+        $news_comments->userId = auth()->id();
         $news_comments->newsId = $validatedData['newsId'];
         $news_comments->content = $validatedData['content'];
         $news_comments->parentId = $validatedData['parentId'];

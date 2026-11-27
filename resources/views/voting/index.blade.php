@@ -100,7 +100,7 @@ $('#DataTables_Table_0').on('click', '.editButton', function() {
 var linkId = $(this).data('id');
 
 // Redirect or perform other actions for editing
-window.location.href = 'https://dev.imosys.mw/mibawa/voting/' + linkId +'/edit';
+window.location.href = '{{ url('/') }}/voting/' + linkId +'/edit';
 });
 // Delete button click event
     $('.deleteButton').on('click', function() {
@@ -119,7 +119,7 @@ window.location.href = 'https://dev.imosys.mw/mibawa/voting/' + linkId +'/edit';
             if (result.isConfirmed) {
                 // Perform deletion logic
                 $.ajax({
-                    url: 'https://dev.imosys.mw/mibawa/voting/' + linkId +'/delete',
+                    url: '{{ url('/') }}/voting/' + linkId +'/delete',
                     type: 'GET',
                     success: function(response) {
                         // Show success message

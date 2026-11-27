@@ -1,0 +1,8 @@
+# Uploaded files must never be executed as scripts.
+<FilesMatch "\.(php\d?|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp)$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+    # Stop browsers from sniffing uploads into HTML/JS
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

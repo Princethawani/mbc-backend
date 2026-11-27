@@ -164,13 +164,13 @@
                 var subcategoryId = $(this).data('id');
 
                 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mbc/sub-categories/' + subcategoryId +'/edit';
+                window.location.href = '{{ url('/') }}/sub-categories/' + subcategoryId +'/edit';
             });
             $('#DataTables_Table_0').on('click', '.editSeasonButton', function() {
                 var seasonId = $(this).data('id');
 
                 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mbc/seasons/' + seasonId +'/edit';
+                window.location.href = '{{ url('/') }}/seasons/' + seasonId +'/edit';
             });
             // Delete button click event
 // Delete button click event
@@ -190,7 +190,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/sub-categories/' + subcategoryId +'/delete',
+                            url: '{{ url('/') }}/sub-categories/' + subcategoryId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message
@@ -231,7 +231,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/seasons/' + seasonId +'/delete',
+                            url: '{{ url('/') }}/seasons/' + seasonId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

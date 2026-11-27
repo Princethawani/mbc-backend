@@ -3,6 +3,7 @@
 /public/storage
 /storage/*.key
 /public/uploads/*
+!/public/uploads/.htaccess
 /vendor
 .env
 .env.backup

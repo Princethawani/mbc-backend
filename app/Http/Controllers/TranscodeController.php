@@ -9,6 +9,7 @@ use FFMpeg\Format\Video\X264;
 use FFMpeg\Media\Video;
 use FFMpeg\FFMpeg;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use FFMpeg\Exception\RuntimeException;
 
@@ -49,8 +50,18 @@ class TranscodeController extends Controller
         // Prepare the FFmpeg command
         $ffmpegCommand = "/usr/bin/ffmpeg -i $streamUrl -vf scale=$desiredResolution -c:a copy $outputPath";
 
-        // Execute the FFmpeg command
-        exec($ffmpegCommand, $output, $returnValue);
+        // Allow only one ffmpeg process at a time to prevent CPU/disk exhaustion
+        $lock = Cache::lock('transcode-ffmpeg', 3600);
+        if (!$lock->get()) {
+            return response()->json(['error' => 'A transcoding job is already running, try again later'], 429);
+        }
+
+        try {
+            // Execute the FFmpeg command
+            exec($ffmpegCommand, $output, $returnValue);
+        } finally {
+            $lock->release();
+        }
 
         // Log the FFmpeg command
         info("FFmpeg command: $ffmpegCommand");

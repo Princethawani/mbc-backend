@@ -82,4 +82,32 @@ class PushMessageController extends Controller
 
         return redirect()->back()->with('success', 'message updated successfully.');
     }
+
+    /**
+     * POST /api/app-message
+     * Latest push messages for the mobile app (optionally filtered by ?channel=).
+     */
+    public function appMessage(Request $request) {
+        $messages = PushMessage::query()
+            ->when($request->filled('channel'), function ($query) use ($request) {
+                $query->where('channel', $request->channel);
+            })
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get(['id', 'message', 'channel', 'created_at']);
+
+        return \App\Helpers\Helper::APIResponse(1, 'Messages retrieved', HTTP_OK, $messages->toArray());
+    }
+
+    /** POST /search-push-message (dashboard search box) */
+    public function search(Request $request)
+    {
+        $searchText = (string) $request->input('searchText');
+
+        $searchResults = PushMessage::where('message', 'LIKE', '%' . $searchText . '%')
+            ->orWhere('channel', 'LIKE', '%' . $searchText . '%')
+            ->paginate(6);
+
+        return redirect()->back()->with('searchResults', $searchResults);
+    }
 }

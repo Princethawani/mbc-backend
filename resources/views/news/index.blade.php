@@ -200,7 +200,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/news/' + newsId +'/delete',
+                            url: '{{ url('/') }}/news/' + newsId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

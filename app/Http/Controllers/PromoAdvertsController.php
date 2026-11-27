@@ -30,7 +30,7 @@ class PromoAdvertsController extends Controller{
             $file = $request->file('advertVideo');
             $destinationPath = public_path().'/uploads';
             // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. $file->extension();
+            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
             $type = $file->getClientMimeType();
             $size = $file->getSize();
             $destinationPath = public_path('uploads');
@@ -109,7 +109,7 @@ class PromoAdvertsController extends Controller{
                 }
             }
 
-            $fileName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $fileName);
             $advertisement->videoUrl = 'uploads/' . $fileName;
         }

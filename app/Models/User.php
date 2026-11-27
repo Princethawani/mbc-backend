@@ -62,7 +62,23 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'last_seen_at' => 'datetime',
     ];
+
+    /** A user is "online" if the app sent a heartbeat within this many seconds (2 missed beats). */
+    const ONLINE_WINDOW_SECONDS = 120;
+
+    /** Users whose mobile app sent a heartbeat recently. */
+    public function scopeOnline($query)
+    {
+        return $query->where('last_seen_at', '>=', now()->subSeconds(self::ONLINE_WINDOW_SECONDS));
+    }
+
+    public function getIsOnlineAttribute(): bool
+    {
+        return $this->last_seen_at !== null
+            && $this->last_seen_at->gte(now()->subSeconds(self::ONLINE_WINDOW_SECONDS));
+    }
 
     /**
      * The accessors to append to the model's array form.

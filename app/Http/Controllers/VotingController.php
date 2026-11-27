@@ -78,4 +78,26 @@ class VotingController extends Controller
 
         return redirect()->back()->with('success', 'link updated successfully.');
     }
+
+    /** GET /voting/{id} — poll details with its options */
+    public function show($id)
+    {
+        $poll = Voting::findOrFail($id);
+        $poll->poll = $poll->title; // the view prints $poll->poll
+        $options = pollOPtions::where('pollId', $poll->id)->orderBy('id')->get();
+
+        return view('voting.show', compact('poll', 'options'));
+    }
+
+    /** POST /search-poll (dashboard search box) */
+    public function search(Request $request)
+    {
+        $searchText = (string) $request->input('searchText');
+
+        $searchResults = Voting::where('title', 'LIKE', '%' . $searchText . '%')
+            ->orWhere('link', 'LIKE', '%' . $searchText . '%')
+            ->paginate(6);
+
+        return redirect()->back()->with('searchResults', $searchResults);
+    }
 }

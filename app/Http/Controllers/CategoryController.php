@@ -47,7 +47,7 @@ class CategoryController extends Controller
             $file = $request->file('image');
             $destinationPath = public_path().'/uploads';
             // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. $file->extension();
+            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
             $type = $file->getClientMimeType();
             $size = $file->getSize();
             $destinationPath = public_path('uploads');
@@ -145,7 +145,7 @@ class CategoryController extends Controller
                 }
             }
 
-            $fileName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $fileName);
             $category->thumbnailUrl = 'uploads/' . $fileName;
         }
@@ -165,5 +165,13 @@ class CategoryController extends Controller
 
         // Return the search results back to the view
         return redirect()->back()->with('searchResults', $searchResults);
+    }
+
+    /**
+     * DELETE /categories/{id} — used by the delete button on the categories page (AJAX).
+     */
+    public function destroy($id)
+    {
+        return $this->delete($id);
     }
 }

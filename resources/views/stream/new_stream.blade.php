@@ -106,7 +106,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mibawa/advertisements/' + advertId +'/delete',
+                            url: '{{ url('/') }}/advertisements/' + advertId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

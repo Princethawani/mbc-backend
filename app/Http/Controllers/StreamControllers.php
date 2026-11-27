@@ -275,5 +275,27 @@ class StreamControllers extends Controller
             'viewCount' => $stream->views_count, // Return the updated view count
         ]);
     }
-}
 
+    /**
+     * GET /podcasts (dashboard) — podcast settings page with the current episodes.
+     */
+    public function podcast1()
+    {
+        $episodes = [];
+
+        try {
+            if (Podcast::query()->whereNotNull('podcast_url')->exists()) {
+                $payload = $this->podcast()->getData(true);
+                foreach (($payload['data'] ?? []) as $show) {
+                    foreach (($show['episodes'] ?? []) as $episode) {
+                        $episodes[] = $episode;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Could not load podcast feed for dashboard: ' . $e->getMessage());
+        }
+
+        return view('dashboard.podcast', compact('episodes'));
+    }
+}

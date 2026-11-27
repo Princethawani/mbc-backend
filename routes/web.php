@@ -22,7 +22,6 @@ Route::redirect("/", 'dashboard');
               //delete account
 Route::get('/delete-account', [\App\Http\Controllers\DeleteAccountController::class, 'delete'])->name('delete-account');
 Route::post('/get-email', [\App\Http\Controllers\DeleteAccountController::class, 'get_email'])->name('get-email');
-Route::post('/confirm-delete', [\App\Http\Controllers\DeleteAccountController::class, 'confirm_delete'])->name('confirm-delete');
 Route::get('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'showConfirmAccountDeletion'])->name('confirm-account-deletion-show');
 Route::post('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'confirmAccountDeletion'])->name('confirm-account-deletion');
 Route::view('/privacy', 'privacy');
@@ -47,6 +46,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
     Route::get('user/index', [\App\Http\Controllers\UserController::class, 'index'])->name('user_index');
     Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/live-tv-radio-streams', [\App\Http\Controllers\DashboardController::class, 'liveTvRadioStreams'])->name('live-tv-radio-streams');
+    Route::get('/dashboard/online-users', [\App\Http\Controllers\DashboardController::class, 'onlineUsers'])->name('dashboard.online-users');
     
     # Live Feed Monitoring Module
     // Route::get('/dashboard/live/feed/monitoring', [\App\Http\Controllers\LiveStreamController::class, 'feedMonitoringPage1']);
@@ -109,7 +109,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
     Route::get('/programs/{id}/delete', [\App\Http\Controllers\ProgramController::class, 'delete'])->name('delete-program');
     Route::get('programs/{id}/edit', [\App\Http\Controllers\ProgramController::class, 'edit'])->name('edit-program');
     Route::put('programs/{id}/update', [\App\Http\Controllers\ProgramController::class, 'update'])->name('update-program');
-	Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+	Route::delete('/categories/{id}', [\App\Http\Controllers\CategoryController::class, 'destroy'])->name('categories.destroy');
 
            //reports
     Route::get('reports', [\App\Http\Controllers\ReportsController::class, 'index'])->name('reports');
@@ -222,7 +222,6 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
 
 });
 
-Route::get("test", [\App\Http\Controllers\DevController::class, 'test'])->name('test');
 Route::get("stream", [\App\Http\Controllers\LiveStreamController::class, "stream"])->name('stream');
 Route::get("uploads/{id}", [\App\Http\Controllers\VideoController::class, 'stream'])->name('videos.stream');
 
@@ -231,19 +230,3 @@ Route::get("display-stream", [\App\Http\Controllers\StreamControllers::class, 'd
 
 
 
-// Route to test broadcasting
-Route::get('/test-broadcast', function () {
-    // Step 1: Create a new comment or fetch an existing one from the database.
-    $comment = Comment::create([
-        'userId' => 1,        // Replace with the actual userId
-        'programId' => 123,   // Replace with the actual programId
-        'content' => 'This is a new comment!'  // The content of the comment
-    ]);
-
-    // Step 2: Dispatch the event with the created Comment instance
-    event(new CommentPosted($comment));
-    return 'Event has been broadcasted!';
-
-   
-    
-});

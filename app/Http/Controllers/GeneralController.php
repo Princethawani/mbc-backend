@@ -82,7 +82,7 @@ class GeneralController extends Controller
             $file = $request->file;
             $destinationPath = public_path().'/uploads';
             // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. $file->extension();
+            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
             $type = $file->getClientMimeType();
             $size = $file->getSize();
             $destinationPath = public_path('uploads');
@@ -125,5 +125,14 @@ class GeneralController extends Controller
         );
 
         return Helper::APIResponse(1, 'Platform info retrieved', $data);
+    }
+
+    /**
+     * GET /api/available-countries
+     * Countries users can pick at sign-up / in the Google country gate.
+     * Edit config/countries.php to change the list.
+     */
+    public function activeCountries(Request $request) {
+        return Helper::APIResponse(1, 'Available countries retrieved', HTTP_OK, config('countries.active', []));
     }
 }

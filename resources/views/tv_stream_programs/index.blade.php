@@ -126,7 +126,7 @@
                 var programId = data.id; // Assuming 'id' is the column name for program ID
 
                 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mibawa/tvStreamPrograms/' + programId +'/edit';
+                window.location.href = '{{ url('/') }}/tvStreamPrograms/' + programId +'/edit';
             });
             // Delete button click event
 
@@ -146,7 +146,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mibawa/tvStreamPrograms/' + programId +'/delete',
+                            url: '{{ url('/') }}/tvStreamPrograms/' + programId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

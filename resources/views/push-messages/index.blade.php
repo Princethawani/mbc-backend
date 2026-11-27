@@ -95,7 +95,7 @@
                 var messageId = $(this).data('id');
 
 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mibawa/push-messages/' + messageId +'/edit';
+                window.location.href = '{{ url('/') }}/push-messages/' + messageId +'/edit';
             });
 // Delete button click event
             $('.deleteButton').on('click', function() {
@@ -114,7 +114,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/push-messages/' + messageId +'/delete',
+                            url: '{{ url('/') }}/push-messages/' + messageId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

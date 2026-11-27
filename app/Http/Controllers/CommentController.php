@@ -364,13 +364,13 @@ class CommentController extends Controller
     public function reply(Request $request)
     {
         $validatedData = $request->validate([
-            'userId' => 'required|exists:users,id',
             'commentId' => 'required|exists:comments,id',
             'content' => 'required',
         ]);
 
         $reply = new Reply();
-        $reply->userId = $validatedData['userId'];
+        // Always use the authenticated user; a client-supplied userId is ignored
+        $reply->userId = auth()->id();
         $reply->commentId = $validatedData['commentId'];
         $reply->content = $validatedData['content'];
 
@@ -514,8 +514,8 @@ class CommentController extends Controller
         ->orderBy('comments.created_at', 'desc')
         ->get();
 
-    // Return the comments as a JSON response
-    return response()->json($getComments);
+    // Return the comments as a JSON response ({data: [...]}, as the programs page expects)
+    return response()->json(['data' => $getComments]);
 }
 
 
@@ -621,6 +621,19 @@ class CommentController extends Controller
             return response()->json([
                 'message' => 'Comment not found!'
             ], 404);
+        }
+
+        // Only the comment owner or staff (non mobile-app roles) may delete a comment
+        $user = auth()->user();
+        $isOwner = $user && (int) $comment->userId === (int) $user->id;
+        $isStaff = $user && ((int) $user->role === 4
+            || $user->getRoleNames()->diff(['Mobile App User'])->isNotEmpty());
+
+        if (!$isOwner && !$isStaff) {
+            return response()->json([
+                'status' => 0,
+                'msg' => 'You are not allowed to delete this comment'
+            ], 403);
         }
     
         try {

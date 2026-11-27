@@ -89,11 +89,11 @@ public function store(Request $request)
 
         $destinationPath = public_path('uploads');
 
-        $thumbNailName = '_' . time() . '.' . $thumbnail->extension();
+        $thumbNailName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($thumbnail);
         $thumbnail_success = $thumbnail->move($destinationPath, $thumbNailName);
         $thumbnailUrl = asset('uploads/' . $thumbNailName);
 
-        $videoName = '_' . time() . '.' . $video->extension();
+        $videoName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($video);
         $video_success = $video->move($destinationPath, $videoName);
         $videoUrl = asset('uploads/' . $videoName);
 
@@ -162,7 +162,7 @@ public function store(Request $request)
                 }
             }
 
-            $thumbNailName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $thumbNailName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $thumbNailName);
             $program->thumbnailUrl = 'uploads/' . $thumbNailName;
         }
@@ -178,7 +178,7 @@ public function store(Request $request)
                 }
             }
 
-            $videoName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $videoName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $videoName);
             $program->vidoeUrl = 'uploads/' . $videoName;
         }

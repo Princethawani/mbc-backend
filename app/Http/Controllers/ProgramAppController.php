@@ -189,4 +189,61 @@ class ProgramAppController extends Controller
     {
         //
     }
+
+    /**
+     * GET /api/programs-data
+     * All programs (newest first, paginated ?page=N) with their category / subcategory names.
+     */
+    public function getProgramData(Request $request)
+    {
+        $programs = ProgramApp::with(['category:id,name', 'subcategory:id,name'])
+            ->orderByDesc('created_at')
+            ->paginate(20);
+
+        $items = collect($programs->items())->map(function ($program) {
+            return [
+                'id' => $program->id,
+                'title' => $program->title,
+                'description' => $program->description,
+                'thumbnail' => $program->thumbnailUrl,
+                'videoUrl' => $program->videoUrl,
+                'category' => optional($program->category)->name,
+                'subcategory' => optional($program->subcategory)->name,
+                'seasonId' => $program->seasonId,
+                'created_at' => $program->created_at,
+            ];
+        });
+
+        return Helper::APIResponse(1, 'Programs fetched successfully', 200, [
+            'programs' => $items,
+            'current_page' => $programs->currentPage(),
+            'last_page' => $programs->lastPage(),
+            'total' => $programs->total(),
+        ]);
+    }
+
+    /**
+     * GET /api/get-programs-data
+     * All subcategories that have programs, with their category and program count.
+     */
+    public function getSubcategories()
+    {
+        $subcategories = SubcategoryApp::with('category:id,name')
+            ->withCount('programs')
+            ->having('programs_count', '>', 0)
+            ->orderBy('name')
+            ->get()
+            ->map(function ($subcategory) {
+                return [
+                    'id' => $subcategory->id,
+                    'name' => $subcategory->name,
+                    'thumbnail' => $subcategory->thumbnailUrl,
+                    'category' => optional($subcategory->category)->name,
+                    'categoryId' => $subcategory->categoryId,
+                    'programs_count' => $subcategory->programs_count,
+                ];
+            });
+
+        return Helper::APIResponse(1, 'Subcategories fetched successfully', 200, $subcategories->toArray());
+    }
 }

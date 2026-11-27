@@ -20,13 +20,13 @@ class CommentTVController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'userId' => 'required',
             'programId' => 'required',
             'content' => 'required',
-        ]); 
+        ]);
 
         $comment = new TV_Comments();
-        $comment->userId = $validatedData['userId'];
+        // Always use the authenticated user; a client-supplied userId is ignored
+        $comment->userId = auth()->id();
         $comment->programId = $validatedData['programId']; 
         $comment->content = $validatedData['content'];
   

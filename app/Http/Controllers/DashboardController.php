@@ -34,6 +34,11 @@ class DashboardController extends Controller
         // users
         $totalUsers = User::count();
         $totalPrograms = program::count();
+
+        // Top cards
+        $newUsersThisMonth = User::where('created_at', '>=', now()->startOfMonth())->count();
+        $newProgramsThisMonth = program::where('created_at', '>=', now()->startOfMonth())->count();
+        $streamsCount = DB::table('streams')->count();
         $subscribedUsers = payment::count();
         $unsubscribedUsers = $totalUsers - $subscribedUsers;
         $totalSubscribers = User::join('payments', 'users.id', '=', 'payments.userId')->count();
@@ -106,12 +111,9 @@ class DashboardController extends Controller
         $cutoffTime = $currentDateTime->subSeconds($sessionExpiration);
 
         // Retrieve the total number of users who have active sessions
-        $totalUsersOnline = DB::table('users')
-            ->join('sessions', 'users.id', '=', 'sessions.user_id')
-            ->where('last_activity', '>', $cutoffTime)
-            ->distinct('users.id')
-            ->count();
-        $totalUsersOnlinePercentage = ($totalUsersOnline / $totalUsers) * 100;
+        // Mobile users online = heartbeat within the last 2 minutes (see POST /api/heartbeat)
+        $totalUsersOnline = User::online()->count();
+        $totalUsersOnlinePercentage = $totalUsers > 0 ? ($totalUsersOnline / $totalUsers) * 100 : 0;
         $paidUsersCount = DB::table('payments')->distinct('userId')->count();
         $unPaidUsersCount = $totalUsers - $paidUsersCount;
         $currentMonth = Carbon::now()->format('Y-m');
@@ -193,8 +195,11 @@ class DashboardController extends Controller
             ,'totalYearRevenue','totalPrograms', 'totalSubscribers','totalActiveSubscribers',
             'totalInactiveSubscribers','totalCurrentMonthAmount','usersEndingNextWeek','usersEndingThisWeek','totalUsersOnlinePercentage','paidUsersCount',
             'unPaidUsersCount','paymentData','failedCount','tvViewsCount','radioViewsCount',
+            'newUsersThisMonth','newProgramsThisMonth','streamsCount',
             'successCount','liveTvStreamsCount','totalUsersOnline','tvReactionCount','tvCommentCount','radioCommentCount','radioReactionCount','app_version'
         );
+
+        $data = array_merge($data, $this->managementAnalytics());
 
         return view("dashboard.index", $data);
     }
@@ -210,6 +215,148 @@ class DashboardController extends Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
+
+    /**
+     * Analytics for administrators / managers (the platform is free: no revenue metrics).
+     * Every number is computed from existing tables; all queries are aggregates.
+     */
+    private function managementAnalytics(): array
+    {
+        $now = now();
+        $weekAgo = $now->copy()->subDays(7);
+        $twoWeeksAgo = $now->copy()->subDays(14);
+        $monthAgo = $now->copy()->subDays(30);
+
+        // Active users (mobile heartbeat, see POST /api/heartbeat)
+        $activeUsers24h = User::where('last_seen_at', '>=', $now->copy()->subDay())->count();
+        $activeUsers7d = User::where('last_seen_at', '>=', $weekAgo)->count();
+
+        // App installs
+        $installs = DB::table('app_installations');
+        $totalInstalls = (clone $installs)->count();
+        $installsThisMonth = (clone $installs)->where('created_at', '>=', $now->copy()->startOfMonth())->count();
+
+        // 30-day growth: new registrations vs new installs per day
+        $days = collect(range(29, 0))->map(function ($ago) use ($now) {
+            return $now->copy()->subDays($ago)->toDateString();
+        });
+        $dailyCounts = function ($table) use ($monthAgo) {
+            return DB::table($table)
+                ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+                ->where('created_at', '>=', $monthAgo->copy()->startOfDay())
+                ->groupBy('day')
+                ->pluck('total', 'day');
+        };
+        $registrationsByDay = $dailyCounts('users');
+        $installsByDay = $dailyCounts('app_installations');
+        $growth = [
+            'labels' => $days->map(function ($d) { return Carbon::parse($d)->format('d M'); })->values(),
+            'registrations' => $days->map(function ($d) use ($registrationsByDay) { return (int) ($registrationsByDay[$d] ?? 0); })->values(),
+            'installs' => $days->map(function ($d) use ($installsByDay) { return (int) ($installsByDay[$d] ?? 0); })->values(),
+        ];
+        $registrations30d = array_sum($growth['registrations']->all());
+        $installs30d = array_sum($growth['installs']->all());
+
+        // Engagement: last 7 days vs the 7 days before
+        $countBetween = function (array $tables, $from, $to) {
+            return collect($tables)->sum(function ($table) use ($from, $to) {
+                return DB::table($table)->whereBetween('created_at', [$from, $to])->count();
+            });
+        };
+        $engagementMetrics = [
+            'Comments' => ['comments', 'news_comments', 'radio_comments'],
+            'Replies' => ['replies'],
+            'Reactions' => ['reactions', 'news_reactions', 'news_comments_reactions'],
+            'Content views' => ['program_views', 'vod_viewers', 'news_viewers', 'stream_views'],
+        ];
+        $engagement = [];
+        foreach ($engagementMetrics as $label => $tables) {
+            $tables = array_values(array_filter($tables, function ($t) { return \Schema::hasTable($t); }));
+            $current = $countBetween($tables, $weekAgo, $now);
+            $previous = $countBetween($tables, $twoWeeksAgo, $weekAgo);
+            $engagement[] = [
+                'label' => $label,
+                'value' => $current,
+                'change' => $previous > 0 ? round((($current - $previous) / $previous) * 100) : null,
+            ];
+        }
+
+        // Users by country (top 5 + other)
+        $byCountry = User::selectRaw("UPPER(COALESCE(NULLIF(TRIM(country), ''), '??')) as code, COUNT(*) as total")
+            ->groupBy('code')
+            ->orderByDesc('total')
+            ->get();
+        $countryNames = collect(config('countries.active', []))->pluck('name', 'code');
+        $topCountries = $byCountry->take(5)->map(function ($row) use ($countryNames) {
+            return ['label' => $row->code === '??' ? 'Not set' : ($countryNames[$row->code] ?? $row->code), 'total' => (int) $row->total];
+        })->values();
+        $otherCountries = (int) $byCountry->slice(5)->sum('total');
+        if ($otherCountries > 0) {
+            $topCountries->push(['label' => 'Other', 'total' => $otherCountries]);
+        }
+
+        // Most watched programs (last 30 days)
+        $viewTables = array_values(array_filter(['vod_viewers', 'program_views'], function ($t) { return \Schema::hasTable($t); }));
+        $views = null;
+        foreach ($viewTables as $table) {
+            $q = DB::table($table)->select('programId')->where('created_at', '>=', $monthAgo);
+            $views = $views ? $views->unionAll($q) : $q;
+        }
+        $topPrograms = $views
+            ? DB::query()->fromSub($views, 'v')
+                ->join('programs', 'programs.id', '=', 'v.programId')
+                ->selectRaw('programs.id, programs.title, COUNT(*) as views')
+                ->groupBy('programs.id', 'programs.title')
+                ->orderByDesc('views')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        // App platforms & versions in use
+        $platforms = DB::table('app_installations')
+            ->selectRaw("LOWER(COALESCE(NULLIF(TRIM(platform), ''), 'unknown')) as label, COUNT(*) as total")
+            ->groupBy('label')->orderByDesc('total')->limit(4)->get();
+        $appVersions = DB::table('app_installations')
+            ->selectRaw("COALESCE(NULLIF(TRIM(app_version), ''), 'unknown') as version, COUNT(*) as total")
+            ->groupBy('version')->orderByDesc('total')->limit(5)->get();
+
+        return compact(
+            'activeUsers24h', 'activeUsers7d', 'totalInstalls', 'installsThisMonth',
+            'growth', 'registrations30d', 'installs30d', 'engagement',
+            'topCountries', 'topPrograms', 'platforms', 'appVersions'
+        );
+    }
+
+    /**
+     * JSON for the dashboard "Users Online" card (polled every 60s).
+     * Online = mobile heartbeat within User::ONLINE_WINDOW_SECONDS.
+     */
+    public function onlineUsers()
+    {
+        $total = User::count();
+        $online = User::online()->count();
+
+        $recent = User::whereNotNull('last_seen_at')
+            ->orderByDesc('last_seen_at')
+            ->limit(5)
+            ->get(['id', 'name', 'last_seen_at'])
+            ->map(function ($user) {
+                return [
+                    'name' => $user->name,
+                    'online' => $user->is_online,
+                    'last_seen' => $user->last_seen_at->diffForHumans(),
+                ];
+            });
+
+        return response()->json([
+            'online' => $online,
+            'offline' => max(0, $total - $online),
+            'total' => $total,
+            'window_minutes' => intdiv(User::ONLINE_WINDOW_SECONDS, 60),
+            'recent' => $recent,
+            'updated_at' => now()->format('H:i:s'),
+        ]);
+    }
 
     public function liveTvRadioStreams()
     {

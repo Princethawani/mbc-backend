@@ -119,7 +119,7 @@
                 var optionId = $(this).data('id');
 
                 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mibawa/poll-options/' + optionId +'/edit';
+                window.location.href = '{{ url('/') }}/poll-options/' + optionId +'/edit';
             });
             // Delete button click event
 
@@ -138,7 +138,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mibawa/poll-options/' + optionId +'/delete',
+                            url: '{{ url('/') }}/poll-options/' + optionId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

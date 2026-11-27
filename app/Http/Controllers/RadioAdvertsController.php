@@ -35,7 +35,7 @@ class RadioAdvertsController extends Controller
             $destinationPath = public_path('uploads/audio');
             
             // Generate a unique filename
-            $fileName = time() . '.' . $file->getClientOriginalExtension();
+            $fileName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             
             // Move the uploaded file to the destination folder
             $file->move($destinationPath, $fileName);
@@ -110,7 +110,7 @@ class RadioAdvertsController extends Controller
                 }
             }
 
-            $fileName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $fileName);
             $advertisement->videoUrl = 'uploads/' . $fileName;
         }

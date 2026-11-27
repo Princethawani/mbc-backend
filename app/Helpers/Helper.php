@@ -15,6 +15,34 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class Helper
 {
+    /**
+     * Extensions that must never be written under the public web root,
+     * because the web server could execute them or render them as active
+     * content (stored XSS) on the dashboard's origin.
+     */
+    const BLOCKED_UPLOAD_EXTENSIONS = [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'pht', 'phps',
+        'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz', 'xml', 'js', 'mjs',
+        'htaccess', 'cgi', 'pl', 'py', 'sh', 'asp', 'aspx', 'jsp',
+    ];
+
+    /**
+     * Returns a safe extension for an uploaded file.
+     * The extension is guessed from the file CONTENT (not the client-supplied
+     * name); dangerous or unknown types fall back to "bin".
+     *
+     * @param \Illuminate\Http\UploadedFile $file
+     */
+    public static function SafeUploadExtension($file): string
+    {
+        $extension = strtolower((string) $file->extension());
+
+        if ($extension === '' || in_array($extension, self::BLOCKED_UPLOAD_EXTENSIONS, true)) {
+            return 'bin';
+        }
+
+        return $extension;
+    }
 
     public static function normalizePhoneNumber($phone) {
         // Remove spaces, dashes, and convert to international format if needed

@@ -246,7 +246,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mbc/programs/' + programId +'/delete',
+                            url: '{{ url('/') }}/programs/' + programId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message
@@ -304,7 +304,7 @@
                 $("#commentsModal").modal("show");
 
                 $.ajax({
-                    url: "/api/comments/" + programId,
+                    url: '{{ url('/') }}/comments/' + programId,
                     method: "GET",
                     success: function(response) {
                         let commentsHtml = "";
@@ -343,7 +343,7 @@
                 $("#commentsModal").modal("show");
     
                 $.ajax({
-                    url: 'https://dev.imosys.mw/mbc/comments/' + programId, 
+                    url: '{{ url('/') }}/comments/' + programId, 
                     method: "GET",
                     success: function(response) {
                         let commentsHtml = "";
@@ -371,7 +371,7 @@
             $(".view-comments").each(function() {
                 const programId = $(this).data("id");
                 $.ajax({
-                    url: 'https://dev.imosys.mw/mbc/comments/' + programId,
+                    url: '{{ url('/') }}/comments/' + programId,
                     method: "GET",
                     success: function(response) {
                         $("#comment-count-" + programId).text(response.data.length);

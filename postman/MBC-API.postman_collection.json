@@ -1,0 +1,2645 @@
+{
+  "info": {
+    "_postman_id": "532ece23-9894-470b-ad87-eb2753f5d213",
+    "name": "MBC Backend API",
+    "description": "All routes from routes/api.php.\n\n1. Set `base_url` (default http://localhost:8001/api).\n2. Run **Auth & OTP → Login** (or Register → Verify OTP); the token is saved to `{{token}}` automatically.\n3. Every other request uses Bearer `{{token}}` unless marked public.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8001/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "phone",
+      "value": "+265999000000"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "password123"
+    },
+    {
+      "key": "user_id",
+      "value": "1"
+    },
+    {
+      "key": "program_id",
+      "value": "1"
+    },
+    {
+      "key": "comment_id",
+      "value": "1"
+    },
+    {
+      "key": "news_id",
+      "value": "1"
+    },
+    {
+      "key": "news_comment_id",
+      "value": "1"
+    },
+    {
+      "key": "stream_id",
+      "value": "1"
+    },
+    {
+      "key": "category_id",
+      "value": "1"
+    },
+    {
+      "key": "subcategory_id",
+      "value": "1"
+    },
+    {
+      "key": "article_id",
+      "value": "1"
+    },
+    {
+      "key": "google_id_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth & OTP",
+      "description": "",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Creates a pending user and sends an OTP. `email` is optional for country MW; `token` is the Firebase token (optional).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Test User\",\n    \"phone\": \"{{phone}}\",\n    \"email\": \"{{email}}\",\n    \"dob\": \"1995-01-01\",\n    \"gender\": \"male\",\n    \"city\": \"Blantyre\",\n    \"country\": \"MW\",\n    \"password\": \"{{password}}\",\n    \"token\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && (res.data.otp || res.data.code)) {",
+                  "    pm.collectionVariables.set('otp', String(res.data.otp || res.data.code));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/otp-verification",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "otp-verification"
+              ]
+            },
+            "description": "`action`: registration | password | login | delete. On registration/login success the access token is saved to `{{token}}`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{phone}}\",\n    \"code\": \"{{otp}}\",\n    \"action\": \"registration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.access_token) {",
+                  "    pm.collectionVariables.set('token', res.data.access_token);",
+                  "    console.log('Saved token to collection variable {{token}}');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP (password reset)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/otp-verification1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "otp-verification1"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{phone}}\",\n    \"code\": \"{{otp}}\",\n    \"action\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/new-auth-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "new-auth-otp"
+              ]
+            },
+            "description": "`action`: registration | password",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{phone}}\",\n    \"action\": \"registration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && (res.data.otp || res.data.code)) {",
+                  "    pm.collectionVariables.set('otp', String(res.data.otp || res.data.code));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "`username` is an email or phone. Saves the access token to `{{token}}` automatically.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{phone}}\",\n    \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.access_token) {",
+                  "    pm.collectionVariables.set('token', res.data.access_token);",
+                  "    console.log('Saved token to collection variable {{token}}');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Social login (Google)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.access_token) {",
+                  "    pm.collectionVariables.set('token', res.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"provider\": \"google\",\n    \"id_token\": \"{{google_id_token}}\",\n    \"latitude\": \"\",\n    \"longitude\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social-login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social-login"
+              ]
+            },
+            "description": "Sign in / auto-register with a Google ID token (skips OTP). Returns the login token fields plus `is_new_user` and `needs_country`. If `needs_country` is true, call **User → Update profile** with `country` before letting the user into the app. Rate limited to 10/min."
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reset-password"
+              ]
+            },
+            "description": "⚠ Security: currently resets without an OTP (see security review).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{phone}}\",\n    \"new_password\": \"newpassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validate token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/validate-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "validate-token"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "description": "",
+      "item": [
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/get-user-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "get-user-profile"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get profile (v2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/get-user-profile2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "get-user-profile2"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Heartbeat (presence)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/heartbeat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "heartbeat"
+              ]
+            },
+            "description": "Call every 60s while the app is in the foreground, and once on app open/resume. Updates `users.last_seen_at`. A user is online if their last heartbeat was within 120s. Rate limited to 10/min. No body."
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/update-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "update-profile"
+              ]
+            },
+            "description": "All fields optional; empty fields are ignored. `country`: ISO code (required once for Google sign-ups). `gender`: male | female. `image`: jpeg/png/jpg/gif, max 2MB.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "country",
+                  "value": "MW",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "Test User",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "city",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "dob",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set country",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"country\": \"MW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/country",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile",
+                "country"
+              ]
+            },
+            "description": "Country gate after Google sign-up (`needs_country: true`). `country`: ISO code, 2-4 letters (stored uppercase). Returns the updated `profile` and `needs_country: false`."
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "change-password"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"current_password\": \"{{password}}\",\n    \"new_password\": \"newpassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Firebase token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/update-user-firebase-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "update-user-firebase-token"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"firebase_token\": \"FIREBASE_TOKEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/account/delete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "account",
+                "delete"
+              ]
+            },
+            "description": "⚠ Permanently deletes the logged-in user."
+          }
+        },
+        {
+          "name": "Edit profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/edit/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "edit",
+                "profile"
+              ]
+            },
+            "description": "Legacy alias of Update profile."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Streaming",
+      "description": "",
+      "item": [
+        {
+          "name": "Get stream links",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/get-stream-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "get-stream-links"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"channel\": \"channel_1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List streams",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/streams",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "streams"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Store stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store-stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store-stream"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Stream name\",\n    \"url\": \"https://example.com/stream.m3u8\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Record stream view",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/streams/{{stream_id}}/view",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "streams",
+                "{{stream_id}}",
+                "view"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Podcasts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/podcasts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "podcasts"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Transcode live stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transcode",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transcode"
+              ]
+            },
+            "description": "`resolution`: 240p | 360p | 480p | 720p | 1080p. Rate limited to 3/min, one job at a time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"resolution\": \"480p\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Live TV & Radio (public)",
+      "description": "",
+      "item": [
+        {
+          "name": "Radio stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/radio-stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "radio-stream"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Live stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/live-stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "live-stream"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Live TV stream URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/livetv/stream-url",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "livetv",
+                "stream-url"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Latest radio program",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/latest-program",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "latest-program"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Update live program",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/update-program",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "update-program"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"program-name\": \"Program name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions & Payments",
+      "description": "",
+      "item": [
+        {
+          "name": "Subscribe (push payment)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/subscribe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscribe"
+              ]
+            },
+            "description": "`channel`: airtel-money | mpamba. `period_type`: months | week. `peer_identifier` (optional): email/phone of the user to subscribe on behalf of — remove the key to pay for yourself.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"channel\": \"mpamba\",\n    \"account_number\": \"{{phone}}\",\n    \"amount\": \"100.00\",\n    \"duration\": 1,\n    \"period_type\": \"months\",\n    \"peer_identifier\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Payment service providers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payment/service/provider/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payment",
+                "service",
+                "provider",
+                "list"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"longitude\": \"35.0\",\n    \"latitude\": \"-15.78\",\n    \"country\": \"MW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Broadcast channels",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/broadcast/channels/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "broadcast",
+                "channels",
+                "list"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"longitude\": \"35.0\",\n    \"latitude\": \"-15.78\",\n    \"country_code\": \"MW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Payment callback (Airtel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payment/service/airtelmoney/callback/mibawa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payment",
+                "service",
+                "airtelmoney",
+                "callback",
+                "mibawa"
+              ]
+            },
+            "description": "Called by Airtel Money. `provider`: airtelmoney | mpamba.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transaction\": {\n        \"id\": \"AIRTEL2KANEMA...\",\n        \"status_code\": \"TS\",\n        \"airtel_money_id\": \"MP...\",\n        \"message\": \"Success\"\n    }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Payment callback (Mpamba)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payment/service/mpamba/callback/mibawa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payment",
+                "service",
+                "mpamba",
+                "callback",
+                "mibawa"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"external_ref\": \"MPAMBA2KANEMA...\",\n    \"transaction_id\": \"TXN...\",\n    \"result_code\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Payment push",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payment/service/push",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payment",
+                "service",
+                "push"
+              ]
+            },
+            "description": "Legacy alias of Subscribe — same body.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"channel\": \"mpamba\",\n    \"account_number\": \"{{phone}}\",\n    \"amount\": \"100.00\",\n    \"duration\": 1,\n    \"period_type\": \"months\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "User transactions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payment/user/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payment",
+                "user",
+                "transactions"
+              ]
+            },
+            "description": "Your payment transactions, newest first. Paginated: add ?page=2."
+          }
+        },
+        {
+          "name": "Check subscription status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/check-user-subscription-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "check-user-subscription-status"
+              ]
+            },
+            "description": "Returns `paid` and the current subscription period, if any."
+          }
+        }
+      ]
+    },
+    {
+      "name": "App Content",
+      "description": "",
+      "item": [
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories-app",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories-app"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Category subcategories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories-app/{{category_id}}/subcategories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories-app",
+                "{{category_id}}",
+                "subcategories"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Subcategory programs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/subcategories-app/{{subcategory_id}}/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subcategories-app",
+                "{{subcategory_id}}",
+                "programs"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Articles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/article",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "article"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Article by id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/article/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "article",
+                "{{article_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Radio adverts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/radio-adverts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "radio-adverts"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Promo adverts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promo-adverts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promo-adverts"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Store program (upload)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store-program",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store-program"
+              ]
+            },
+            "description": "`thumbnail`: image (jpeg/png/gif). `video`: mp4/avi/mpeg/quicktime, max 500MB.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Program title",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Description",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "{{category_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "subcategory",
+                  "value": "{{subcategory_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "season",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "thumbnail",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Programs data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/programs-data",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "programs-data"
+              ]
+            },
+            "description": "All programs, newest first, with category/subcategory names. Paginated: ?page=N."
+          }
+        },
+        {
+          "name": "Get programs data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/get-programs-data",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "get-programs-data"
+              ]
+            },
+            "description": "Subcategories that have programs, with program counts."
+          }
+        },
+        {
+          "name": "Programs info",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/programs-info",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "programs-info"
+              ]
+            },
+            "description": "Categories with their subcategories (same as Categories)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Program Comments",
+      "description": "",
+      "item": [
+        {
+          "name": "Post comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"programId\": \"{{program_id}}\",\n    \"content\": \"Great show!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fetch comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/fetch-comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fetch-comments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"programId\": \"{{program_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete comment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}"
+              ]
+            },
+            "description": "Only the comment owner or staff."
+          }
+        },
+        {
+          "name": "Reply to comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reply",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reply"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"commentId\": \"{{comment_id}}\",\n    \"content\": \"Agreed!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Replies for program",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/replies/{{program_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "replies",
+                "{{program_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "React to comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reaction",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reaction"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"commentId\": \"{{comment_id}}\",\n    \"reaction\": \"like\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My reaction status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reaction/status/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reaction",
+                "status",
+                "{{comment_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reaction count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}/reactions/count",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}",
+                "reactions",
+                "count"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}/reactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}",
+                "reactions"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "TV Comments",
+      "description": "",
+      "item": [
+        {
+          "name": "Post TV comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tv_comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tv_comments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"programId\": \"{{program_id}}\",\n    \"content\": \"Watching live!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TV reaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tv_reaction",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tv_reaction"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userId\": \"{{user_id}}\",\n    \"programId\": \"{{program_id}}\",\n    \"parentId\": \"{{comment_id}}\",\n    \"reactionId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TV replies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tv_replies/{{program_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tv_replies",
+                "{{program_id}}"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "News",
+      "description": "",
+      "item": [
+        {
+          "name": "News list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "News reactions by id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news/{{news_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news",
+                "{{news_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Post news comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news_comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news_comments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"newsId\": \"{{news_id}}\",\n    \"content\": \"Nice article\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "React to news",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news_reaction",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news_reaction"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"newsId\": \"{{news_id}}\",\n    \"reaction\": \"like\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "News replies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news_replies/{{news_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news_replies",
+                "{{news_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get news comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/get-news-comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "get-news-comments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"newsId\": \"{{news_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get news reactions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/news-reactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "news-reactions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"newsId\": \"{{news_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "React to news comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comment_reaction",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comment_reaction"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"commentId\": \"{{news_comment_id}}\",\n    \"reaction\": \"like\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "News comment reaction details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/new-comments/{{news_comment_id}}/reactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "new-comments",
+                "{{news_comment_id}}",
+                "reactions"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "General (public)",
+      "description": "",
+      "item": [
+        {
+          "name": "About",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/about",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "about"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Register app installation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register-app-installation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register-app-installation"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"serial\": \"DEVICE-SERIAL\",\n    \"platform\": \"android\",\n    \"model\": \"Pixel 7\",\n    \"brand\": \"Google\",\n    \"app_version\": \"1.0.0\",\n    \"os_version\": \"14\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Available countries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/available-countries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "available-countries"
+              ]
+            },
+            "description": "Countries for the sign-up / Google country picker (edit config/countries.php).",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "App message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/app-message",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "app-message"
+              ]
+            },
+            "description": "Latest push messages. Optional `channel` filter.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media Server Hooks (public)",
+      "description": "Called by the RTMP/HLS media server, not by the app.",
+      "item": [
+        {
+          "name": "Publish auth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/publish/auth",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "publish",
+                "auth"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"STREAM_KEY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Live TV check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stream/live/tv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stream",
+                "live",
+                "tv"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"live_tv\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Live start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/live/start",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "live",
+                "start"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"STREAM_KEY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Live end",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/live/end",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "live",
+                "end"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"STREAM_KEY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stream test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stream/test",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stream",
+                "test"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"live_tv\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

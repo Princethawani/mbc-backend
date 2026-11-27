@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\SubscriptionHelper;
+use App\Models\Transaction;
+use App\Models\Subscription;
 use App\Helpers\Helper;
 use App\Helpers\UserSession;
 use App\Models\User;
@@ -95,5 +98,48 @@ class PaymentController extends Controller
             'type'=>'post',
         ];
         return Helper::APIResponse(1, "request completed successfully", $data);
+    }
+
+    /**
+     * GET /api/check-user-subscription-status
+     * Whether the logged-in user has an active subscription, and until when.
+     */
+    public function checkUserSubscriptionStatusAPI(Request $request) {
+        $user = $request->user();
+
+        $current = Subscription::where('user_id', $user->id)
+            ->where('start_date', '<=', now())
+            ->where('end_date', '>=', now())
+            ->orderByDesc('end_date')
+            ->first();
+
+        $paid = SubscriptionHelper::UserHasActiveSubscription($user);
+
+        return Helper::APIResponse(1, $paid ? "Subscription is active" : "No active subscription", HTTP_OK, [
+            'paid' => $paid,
+            'subscription' => $current ? [
+                'start_date' => $current->start_date->toIso8601String(),
+                'end_date' => $current->end_date->toIso8601String(),
+                'days_left' => now()->diffInDays($current->end_date),
+            ] : null,
+        ]);
+    }
+
+    /**
+     * POST /api/payment/user/transactions
+     * The logged-in user's payment transactions, newest first (paginated, ?page=N).
+     */
+    public function userTransactionsAPI(Request $request) {
+        $transactions = Transaction::where('payer_user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->paginate(20, ['id', 'reference', 'amount', 'currency_code', 'channel', 'status',
+                'tier_duration', 'tier_type', 'peer_identifier', 'created_at']);
+
+        return Helper::APIResponse(1, "Transactions retrieved", HTTP_OK, [
+            'transactions' => $transactions->items(),
+            'current_page' => $transactions->currentPage(),
+            'last_page' => $transactions->lastPage(),
+            'total' => $transactions->total(),
+        ]);
     }
 }

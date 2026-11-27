@@ -130,7 +130,7 @@
                                 if (categoryId) {
                                     // Perform an AJAX request to retrieve the subcategories
                                     $.ajax({
-                                        url: ' https://dev.imosys.mw/mibawa/sub-categories/' + categoryId + '/get',
+                                        url: '{{ url('/') }}/sub-categories/' + categoryId + '/get',
                                         type: 'GET',
                                         success: function (response) {
                                             // If the category has subcategories
@@ -173,7 +173,7 @@
                                 if (subcategoryId) {
                                     // Perform an AJAX request to retrieve the subcategories
                                     $.ajax({
-                                        url: ' https://dev.imosys.mw/mibawa/seasons/' + subcategoryId + '/get',
+                                        url: '{{ url('/') }}/seasons/' + subcategoryId + '/get',
                                         type: 'GET',
                                         success: function (response) {
                                             // If the category has subcategories

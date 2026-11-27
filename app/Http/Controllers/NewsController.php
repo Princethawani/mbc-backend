@@ -298,7 +298,7 @@ class NewsController extends Controller
             $destinationPath = public_path().'/uploads';
 
             if($file) {
-                $fileName = '_' . time() . '1.' . $file->extension();
+                $fileName = '_' . time() . '1.' . \App\Helpers\Helper::SafeUploadExtension($file);
                 $type = $file->getClientMimeType();
                 $size = $file->getSize();
                 $destinationPath = public_path('uploads');
@@ -316,7 +316,7 @@ class NewsController extends Controller
             $destinationPath2 = public_path().'/uploads';
             if($file2) {
                 // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-                $fileName2 = '_' . time() . '2.' . $file2->extension();
+                $fileName2 = '_' . time() . '2.' . \App\Helpers\Helper::SafeUploadExtension($file2);
                 $type2 = $file2->getClientMimeType();
                 $size2 = $file2->getSize();
                 $destinationPath2 = public_path('uploads');
@@ -335,7 +335,7 @@ class NewsController extends Controller
             $destinationPath3 = public_path().'/uploads';
             // If the uploads fail due to file system, you can try doing public_path().'/uploads'
             if($file3) {
-                $fileName3 = '_' . time() . '3.' . $file3->extension();
+                $fileName3 = '_' . time() . '3.' . \App\Helpers\Helper::SafeUploadExtension($file3);
                 $type3 = $file3->getClientMimeType();
                 $size3 = $file3->getSize();
                 $destinationPath3 = public_path('uploads');
@@ -446,7 +446,7 @@ class NewsController extends Controller
                 }
             }
 
-            $fileName = '_' . time() . '.' . $file->getClientOriginalExtension();
+            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
             $file->move($destinationPath, $fileName);
             $news->attachmentUrl = url('uploads/' . $fileName);
             $news->attachmentUrl = "/uploads/{$fileName}";
@@ -463,7 +463,7 @@ class NewsController extends Controller
                 }
             }
 
-            $fileName2 = '_' . time() . '.' . $file2->getClientOriginalExtension();
+            $fileName2 = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file2);
             $file2->move($destinationPath2, $fileName2);
 //            $news->attachmentUrl2 = url('uploads/' . $fileName2);
             $news->attachmentUrl2  = "/uploads/{$fileName2}";
@@ -480,7 +480,7 @@ class NewsController extends Controller
                 }
             }
 
-            $fileName3 = '_' . time() . '.' . $file3->getClientOriginalExtension();
+            $fileName3 = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file3);
             $file3->move($destinationPath3, $fileName3);
 //            $news->attachmentUrl3 = url('uploads/' . $fileName3);
             $news->attachmentUrl3 = "/uploads/{$fileName3}";

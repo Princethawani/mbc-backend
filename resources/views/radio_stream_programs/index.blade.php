@@ -126,7 +126,7 @@
                 var programId = data.id; // Assuming 'id' is the column name for program ID
 
                 // Redirect or perform other actions for editing
-                window.location.href = 'https://dev.imosys.mw/mibawa/radioStreamPrograms/' + programId +'/edit';
+                window.location.href = '{{ url('/') }}/radioStreamPrograms/' + programId +'/edit';
             });
             $('#DataTables_Table_0').on('click', '.deleteButton', function() {
                 var data = table.row($(this).closest('tr')).data();
@@ -145,7 +145,7 @@
                     if (result.isConfirmed) {
                         // Perform deletion logic
                         $.ajax({
-                            url: 'https://dev.imosys.mw/mibawa/radioStreamPrograms/' + programId +'/delete',
+                            url: '{{ url('/') }}/radioStreamPrograms/' + programId +'/delete',
                             type: 'GET',
                             success: function(response) {
                                 // Show success message

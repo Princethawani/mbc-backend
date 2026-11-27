@@ -1,3 +1,15 @@
+# --- Security: never serve source, config, logs or dotfiles -----------------
+# If this folder is ever used as the web root, these rules stop .env, logs,
+# composer/package manifests and Laravel's internal folders from being downloaded.
+<FilesMatch "(^\.|\.(env|log|save|swp|swo|bak|sql|md|lock|sh)$|^(composer\.json|package\.json|package-lock\.json|auth\.json|laravel-echo-server.*\.json|artisan|phpunit\.xml|_ide_helper\.php|webpack\.mix\.js|tailwind\.config\.js|socket\.js|test-stream\.js)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_alias.c>
+    RedirectMatch 404 ^/(\.git|app|bootstrap|config|database|resources|routes|storage|tests|vendor|node_modules|Requests)(/|$)
+</IfModule>
+# ---------------------------------------------------------------------------
+
 #RewriteEngine on
 
 #RewriteCond %{REQUEST_URI} !^public
