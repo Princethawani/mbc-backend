@@ -70,6 +70,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
     Route::get('/dashboard/live/feed/monitoring/{station?}', [\App\Http\Controllers\LiveStreamController::class, 'feedMonitoringPage'])->name('live_feed_monitor');
 
     Route::post('/dashboard/live/feed/update/channel/mode', [\App\Http\Controllers\LiveStreamController::class, 'updateChannelModeSettings'])->name('live_feed_update_channel_mode');
+    Route::post('/dashboard/live/feed/update/channel/urls', [\App\Http\Controllers\LiveStreamController::class, 'updateChannelUrls'])->name('live_feed_update_channel_urls');
 
     Route::get('/comments/{programId}', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments.show');
 

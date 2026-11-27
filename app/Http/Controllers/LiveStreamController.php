@@ -199,17 +199,50 @@ class LiveStreamController extends Controller
      * @param  \Illuminate\Http\Request  $request
      */
 
-     public function feedMonitoringPage(Request $request)
+    public function feedMonitoringPage(Request $request, $station = null)
     {
-        // Retrieve the last two rows from the live_stream_settings table
-        $latestStreams = LiveStreamSetting::orderBy('id', 'asc')->take(2)->get();
+        // Every configured channel (TV and radio); stream keys are never sent to the view
+        $channels = LiveStreamSetting::orderBy('id')
+            ->get(['id', 'channel', 'hls_base_url', 'fallback_url', 'stream_protocol', 'mode', 'updated_at'])
+            ->map(function ($c) {
+                $isRadio = stripos($c->channel, 'radio') !== false || preg_match('/\.(mp3|aac|ogg)(\?|$)/i', (string) $c->hls_base_url);
+                $c->type = $isRadio ? 'radio' : 'tv';
+                $c->label = $isRadio
+                    ? 'Radio ' . trim(preg_replace('/\D+/', '', $c->channel))
+                    : 'Television ' . trim(preg_replace('/\D+/', '', $c->channel));
+                $c->slug = \Illuminate\Support\Str::slug($c->channel);
+                $c->has_fallback = !empty($c->fallback_url);
+                return $c;
+            });
 
-        // Assign the two latest streams to variables
-        $channelSettings = $latestStreams->skip(1)->first(); // Second most recent stream
-        $channelSettings1 = $latestStreams->first(); // Most recent stream
+        $activeSlug = $station ?: optional($channels->first())->slug;
 
-        // Pass data to the view
-        return view("dashboard.feed_monitor", compact("channelSettings", "channelSettings1"));
+        return view("dashboard.feed_monitor", compact("channels", "activeSlug"));
+    }
+
+    /**
+     * Update the main / fallback stream URLs of an existing channel.
+     */
+    public function updateChannelUrls(Request $request)
+    {
+        $request->validate([
+            'station' => 'required|string|exists:live_stream_settings,channel',
+            'hls_base_url' => 'required|url|max:2048',
+            'fallback_url' => 'nullable|url|max:2048',
+        ]);
+
+        $settings = LiveStreamSetting::where('channel', $request->station)->firstOrFail();
+        $settings->hls_base_url = trim($request->hls_base_url);
+        $settings->fallback_url = $request->filled('fallback_url') ? trim($request->fallback_url) : null;
+
+        // Can't stay on fallback if the fallback URL was removed
+        if (empty($settings->fallback_url) && $settings->mode === 'fallback') {
+            $settings->mode = 'main';
+        }
+        $settings->save();
+
+        return redirect()->route('live_feed_monitor', \Illuminate\Support\Str::slug($settings->channel))
+            ->with('message', 'Stream URLs updated.');
     }
 
 
@@ -240,16 +273,23 @@ class LiveStreamController extends Controller
                 return redirect()->back()->withErrors(['station' => 'Oops!! Channel records not found']);
             }
 
-            // Update the mode if the channel is provided
+            // Update the mode (only "main" or "fallback"; fallback needs a fallback URL)
             if ($request->filled('channel')) {
-                $stationSettings->mode = trim($request->channel);
+                $mode = trim($request->channel);
+                if (!in_array($mode, ['main', 'fallback'], true)) {
+                    return redirect()->back()->withErrors(['channel' => 'Invalid feed selected.']);
+                }
+                if ($mode === 'fallback' && empty($stationSettings->fallback_url)) {
+                    return redirect()->back()->withErrors(['channel' => 'This channel has no fallback URL configured.']);
+                }
+                $stationSettings->mode = $mode;
             }
 
             // Save the updated channel settings
             $stationSettings->save();
 
             // Restart the service if requested
-            $message = "You have successfully switched live feed to {$request->channel}";
+            $message = "{$stationSettings->channel} is now on the {$stationSettings->mode} feed";
             if (Helper::IsInputChecked($request->restart_service)) {
                 try {
                     system('sudo /bin/systemctl restart nginx');
