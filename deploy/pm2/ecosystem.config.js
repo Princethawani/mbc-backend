@@ -40,6 +40,24 @@ module.exports = {
     },
 
     /*
+     * Real-time broadcasting: relays events Laravel publishes to Redis
+     * (BROADCAST_DRIVER=redis) to Socket.IO clients on port 6002.
+     * Needs Redis running and `npm ci --prefix deploy/echo-server` once.
+     *   pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-echo
+     */
+    {
+      name: 'mbc-dev-echo',
+      cwd: ROOT,
+      script: path.join(ROOT, 'deploy', 'echo-server', 'node_modules', 'laravel-echo-server', 'bin', 'server.js'),
+      args: 'start --config=laravel-echo-server.json',
+      autorestart: true,
+      min_uptime: '10s',
+      max_restarts: 10,
+      restart_delay: 3000,
+      time: true,
+    },
+
+    /*
      * Optional: only needed if QUEUE_CONNECTION in .env is not "sync".
      *   pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-queue
      */

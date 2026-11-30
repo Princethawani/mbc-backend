@@ -15,3 +15,7 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+
+# laravel-echo-server (deploy/echo-server)
+/deploy/echo-server/node_modules
+laravel-echo-server.lock

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\advertisement;
+use App\Services\MediaStorage;
 use Illuminate\Support\Facades\Response;
 use App\Http\Controllers\Concerns\ListsScheduledAdverts;
 
@@ -39,17 +40,8 @@ class AdvertisementController extends Controller
 
         try {
             // File upload
-            $file = $request->file('advertVideo');
-            $destinationPath = public_path('uploads'); // Use correct destination path
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file); // Create a unique file name
-            $upload_success = $file->move($destinationPath, $fileName); // Move the file to the uploads folder
-            $videoUrl = asset('uploads/' . $fileName); // Get the URL of the uploaded file
-
-            // Check if the upload was successful
-            if (!$upload_success) {
-                throw new Exception("Failed to save file");
-            }
-        } catch (Exception $exception) {
+            $videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/video');
+        } catch (\Throwable $exception) {
             return Response::json(["error" => $exception->getMessage()], 400); // Return error message in case of failure
         }
 
@@ -69,6 +61,7 @@ class AdvertisementController extends Controller
     public function  delete($id) {
         $advert = advertisement::find($id);
         if ($advert) {
+            MediaStorage::delete($advert->videoUrl);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -102,24 +95,14 @@ class AdvertisementController extends Controller
         $advertisement->startDate = $validatedData['startDate'];
         $advertisement->endDate = $validatedData['endDate'];
 
+        $oldUrl = null;
         if ($request->hasFile('advertVideo')) {
-            $file = $request->file('advertVideo');
-            $destinationPath = public_path('uploads');
-
-            if ($advertisement->videoUrl) {
-                // Delete the existing image file
-                $existingVideoPath = public_path($advertisement->videoUrl);
-                if (file_exists($existingVideoPath)) {
-                    unlink($existingVideoPath);
-                }
-            }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $advertisement->videoUrl = 'uploads/' . $fileName;
+            $oldUrl = $advertisement->videoUrl;
+            $advertisement->videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/video');
         }
 
         $advertisement->save();
+        MediaStorage::delete($oldUrl); // only once the new file is safely recorded
 
         return redirect()->back()->with('success', 'Advert updated successfully.');
     }

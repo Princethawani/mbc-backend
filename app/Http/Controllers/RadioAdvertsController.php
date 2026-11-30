@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Exception;
 use App\Models\radioAdverts;
+use App\Services\MediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use App\Http\Controllers\Concerns\ListsScheduledAdverts;
@@ -32,22 +33,8 @@ class RadioAdvertsController extends Controller
         $endDate = $validatedData["endDate"];
     
         try {
-            $file = $request->file('advertAudio');
-            $destinationPath = public_path('uploads/audio');
-            
-            // Generate a unique filename
-            $fileName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            
-            // Move the uploaded file to the destination folder
-            $file->move($destinationPath, $fileName);
-            
-            // Generate the file URL
-            $audioUrl = asset('uploads/audio/' . $fileName);
-    
-            if (!$audioUrl) {
-                throw new Exception("Failed to save file");
-            }
-        } catch (Exception $exception) {
+            $audioUrl = MediaStorage::store($request->file('advertAudio'), 'adverts/radio');
+        } catch (\Throwable $exception) {
             return Response::json("{$exception->getMessage()}", 400);
         }
     
@@ -66,6 +53,7 @@ class RadioAdvertsController extends Controller
     public function  delete($id) {
         $advert = radioAdverts::find($id);
         if ($advert) {
+            MediaStorage::delete($advert->audioUrl);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -86,7 +74,8 @@ class RadioAdvertsController extends Controller
             'title' => 'required',
             'startDate' => 'required',
             'endDate' => 'required',
-            'advertVideo' => 'mimetypes:video/mp4,video/avi,image/gif,video/mpeg,video/quicktime|max:10240000',
+            // Radio adverts are audio (column audioUrl); same rules as when creating one.
+            'advertAudio' => 'nullable|mimetypes:audio/mpeg,audio/wav,audio/ogg|max:10240',
         ]);
 
         $advertisement = radioAdverts::find($id);
@@ -99,24 +88,14 @@ class RadioAdvertsController extends Controller
         $advertisement->startDate = $validatedData['startDate'];
         $advertisement->endDate = $validatedData['endDate'];
 
-        if ($request->hasFile('advertVideo')) {
-            $file = $request->file('advertVideo');
-            $destinationPath = public_path('uploads');
-
-            if ($advertisement->videoUrl) {
-                // Delete the existing image file
-                $existingVideoPath = public_path($advertisement->videoUrl);
-                if (file_exists($existingVideoPath)) {
-                    unlink($existingVideoPath);
-                }
-            }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $advertisement->videoUrl = 'uploads/' . $fileName;
+        $oldUrl = null;
+        if ($request->hasFile('advertAudio')) {
+            $oldUrl = $advertisement->audioUrl;
+            $advertisement->audioUrl = MediaStorage::store($request->file('advertAudio'), 'adverts/radio');
         }
 
         $advertisement->save();
+        MediaStorage::delete($oldUrl);
 
         return redirect()->back()->with('success', 'Advert updated successfully.');
     }

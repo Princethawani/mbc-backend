@@ -11,6 +11,7 @@ use App\Events\ProgramUpdated;
 use App\Helpers\Helper;
 use App\Models\NewsReaction;
 use App\Models\News;
+use App\Services\MediaStorage;
 use App\Models\NewsCommentsReaction;
 use App\Models\newsComments;
 
@@ -307,59 +308,17 @@ class NewsController extends Controller
 //        $subheading = $validatedData["subheading"];
         $content = $validatedData["content"];
         $author = $validatedData["author"];
+        // Save up to three attachments; if any fails, remove the ones already saved.
+        $saved = [];
         try {
-            $file = $request->file('attachment');
-            $destinationPath = public_path().'/uploads';
-
-            if($file) {
-                $fileName = '_' . time() . '1.' . \App\Helpers\Helper::SafeUploadExtension($file);
-                $type = $file->getClientMimeType();
-                $size = $file->getSize();
-                $destinationPath = public_path('uploads');
-
-                $upload_success = $file->move($destinationPath, $fileName);
-                $attachmentUrl = url('uploads/' . $fileName);
-                $attachmentUrl = "/uploads/{$fileName}";
+            foreach (['attachment' => 'attachmentUrl', 'attachment2' => 'attachmentUrl2', 'attachment3' => 'attachmentUrl3'] as $field => $column) {
+                if ($request->hasFile($field)) {
+                    $saved[$column] = MediaStorage::store($request->file($field), 'news');
+                }
             }
         }
-        catch (Exception $exception) {
-            return Response::json("{$exception->getMessage()}", 400);
-        }
-        try {
-            $file2 = $request->file('attachment2');
-            $destinationPath2 = public_path().'/uploads';
-            if($file2) {
-                // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-                $fileName2 = '_' . time() . '2.' . \App\Helpers\Helper::SafeUploadExtension($file2);
-                $type2 = $file2->getClientMimeType();
-                $size2 = $file2->getSize();
-                $destinationPath2 = public_path('uploads');
-
-                $upload_success2 = $file2->move($destinationPath2, $fileName2);
-//                $attachmentUrl2 = url('uploads/' . $fileName2);
-                $attachmentUrl2 = "/uploads/{$fileName2}";
-            }
-        }
-        catch (Exception $exception) {
-            return Response::json("{$exception->getMessage()}", 400);
-        }
-
-        try {
-            $file3 = $request->file('attachment3');
-            $destinationPath3 = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            if($file3) {
-                $fileName3 = '_' . time() . '3.' . \App\Helpers\Helper::SafeUploadExtension($file3);
-                $type3 = $file3->getClientMimeType();
-                $size3 = $file3->getSize();
-                $destinationPath3 = public_path('uploads');
-
-                $upload_success3 = $file3->move($destinationPath3, $fileName3);
-//                $attachmentUrl3 = url('uploads/' . $fileName3);
-                $attachmentUrl3 = "/uploads/{$fileName3}";
-            }
-        }
-        catch (Exception $exception) {
+        catch (\Throwable $exception) {
+            array_map([MediaStorage::class, 'delete'], $saved);
             return Response::json("{$exception->getMessage()}", 400);
         }
 
@@ -370,14 +329,8 @@ class NewsController extends Controller
 //        $news->subheading = $subheading;
         $news->content = $content;
         $news->author = $author;
-        if($file) {
-            $news->attachmentUrl = $attachmentUrl;
-        }
-        if($file2) {
-            $news->attachmentUrl2 = $attachmentUrl2;
-        }
-        if($file3) {
-            $news->attachmentUrl3 = $attachmentUrl3;
+        foreach ($saved as $column => $url) {
+            $news->{$column} = $url;
         }
         $news->save();
         return redirect()->back()->with('success', 'News stored successfully');
@@ -387,18 +340,9 @@ class NewsController extends Controller
     public function  delete($id) {
         $news = News::find($id);
         if ($news) {
-            $existingImagePath1 = public_path($news->attachmentUrl);
-            if (is_file($existingImagePath1)) {
-                unlink($existingImagePath1);
-            }
-            $existingImagePath2 = public_path($news->attachmentUrl2);
-            if (is_file($existingImagePath2)) {
-                unlink($existingImagePath2);
-            }
-            $existingImagePath3 = public_path($news->attachmentUrl3);
-            if (is_file($existingImagePath3)) {
-                unlink($existingImagePath3);
-            }
+            MediaStorage::delete($news->attachmentUrl);
+            MediaStorage::delete($news->attachmentUrl2);
+            MediaStorage::delete($news->attachmentUrl3);
             // error_log("news " . $news);
             $news->delete();
             return response()->json(['message' => 'News deleted successfully'],200);
@@ -448,59 +392,16 @@ class NewsController extends Controller
         $news->content = $validatedData['content'];
         $news->author = $validatedData['author'];
 
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $destinationPath = public_path('uploads');
-
-            if ($news->attachmentUrl) {
-                // Delete the existing  file
-                $existingFilePath = public_path($news->attachmentUrl);
-                if (is_file($existingFilePath)) {
-                    unlink($existingFilePath);
-                }
+        $replaced = [];
+        foreach (['attachment' => 'attachmentUrl', 'attachment2' => 'attachmentUrl2', 'attachment3' => 'attachmentUrl3'] as $field => $column) {
+            if ($request->hasFile($field)) {
+                $replaced[] = $news->{$column};
+                $news->{$column} = MediaStorage::store($request->file($field), 'news');
             }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $news->attachmentUrl = url('uploads/' . $fileName);
-            $news->attachmentUrl = "/uploads/{$fileName}";
-        }
-        if ($request->hasFile('attachment2')) {
-            $file2 = $request->file('attachment2');
-            $destinationPath2 = public_path('uploads');
-
-            if ($news->attachmentUrl2) {
-                // Delete the existing  file
-                $existingFilePath2 = public_path($news->attachmentUrl2);
-                if (is_file($existingFilePath2)) {
-                    unlink($existingFilePath2);
-                }
-            }
-
-            $fileName2 = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file2);
-            $file2->move($destinationPath2, $fileName2);
-//            $news->attachmentUrl2 = url('uploads/' . $fileName2);
-            $news->attachmentUrl2  = "/uploads/{$fileName2}";
-        }
-        if ($request->hasFile('attachment3')) {
-            $file3 = $request->file('attachment3');
-            $destinationPath3 = public_path('uploads');
-
-            if ($news->attachmentUrl3) {
-                // Delete the existing  file
-                $existingFilePath3 = public_path($news->attachmentUrl3);
-                if (is_file($existingFilePath3)) {
-                    unlink($existingFilePath3);
-                }
-            }
-
-            $fileName3 = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file3);
-            $file3->move($destinationPath3, $fileName3);
-//            $news->attachmentUrl3 = url('uploads/' . $fileName3);
-            $news->attachmentUrl3 = "/uploads/{$fileName3}";
         }
 
         $news->save();
+        array_map([MediaStorage::class, 'delete'], $replaced);
 
         return redirect()->back()->with('success', 'news updated successfully.');
     }

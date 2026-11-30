@@ -58,12 +58,15 @@
                             </div>
                         </div>
 
-                        <!-- Advert Video -->
+                        <!-- Advert Audio (optional: leave empty to keep the current file) -->
                         <div class="col-md-6">
                             <div class="form-floating">
-                                <input type="file" id="advertVideo" class="form-control" name="advertVideo" accept="video/*" required>
-                                <label for="advertVideo">Advert Video</label>
+                                <input type="file" id="advertAudio" class="form-control" name="advertAudio" accept="audio/*">
+                                <label for="advertAudio">Replace audio (optional)</label>
                             </div>
+                            @if($advert->audioUrl)
+                                <audio controls preload="none" class="w-100 mt-2"><source src="{{ $advert->audioUrl }}"></audio>
+                            @endif
                         </div>
                     </div>
 

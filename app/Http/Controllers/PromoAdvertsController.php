@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\promoAdverts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use App\Services\MediaStorage;
 
 class PromoAdvertsController extends Controller{
 
@@ -21,29 +22,15 @@ class PromoAdvertsController extends Controller{
             'title' => 'required',
             'startDate' => 'required',
             'endDate' => 'required',
-            'advertVideo' => 'mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:10240000',
+            'advertVideo' => 'required|mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:10240000',
         ]);
         $title = $validatedData["title"];
         $startDate = $validatedData["startDate"];
         $endDate = $validatedData["endDate"];
         try {
-            $file = $request->file('advertVideo');
-            $destinationPath = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
-            $type = $file->getClientMimeType();
-            $size = $file->getSize();
-            $destinationPath = public_path('uploads');
-
-            $upload_success = $file->move($destinationPath, $fileName);
-//            $videoUrl = asset('uploads/' . $fileName);
-            $videoUrl = trim('uploads/' . $fileName);
-
-            if(!$upload_success ) {
-                throw new Exception("failed to save file");
-            }
+            $videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/promo');
         }
-        catch (Exception $exception) {
+        catch (\Throwable $exception) {
             return Response::json("{$exception->getMessage()}", 400);
         }
         $advertisement = new promoAdverts();
@@ -60,10 +47,7 @@ class PromoAdvertsController extends Controller{
     public function  delete($id) {
         $advert = promoAdverts::find($id);
         if ($advert) {
-            $existingVideoPath = public_path($advert->videoUrl);
-            if (is_file($existingVideoPath)) {
-                unlink($existingVideoPath);
-            }
+            MediaStorage::delete($advert->videoUrl);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -97,24 +81,14 @@ class PromoAdvertsController extends Controller{
         $advertisement->startDate = $validatedData['startDate'];
         $advertisement->endDate = $validatedData['endDate'];
 
+        $oldUrl = null;
         if ($request->hasFile('advertVideo')) {
-            $file = $request->file('advertVideo');
-            $destinationPath = public_path('uploads');
-
-            if ($advertisement->videoUrl) {
-                // Delete the existing image file
-                $existingVideoPath = public_path($advertisement->videoUrl);
-                if (is_file($existingVideoPath)) {
-                    unlink($existingVideoPath);
-                }
-            }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $advertisement->videoUrl = 'uploads/' . $fileName;
+            $oldUrl = $advertisement->videoUrl;
+            $advertisement->videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/promo');
         }
 
         $advertisement->save();
+        MediaStorage::delete($oldUrl);
 
         return redirect()->back()->with('success', 'Advert updated successfully.');
     }

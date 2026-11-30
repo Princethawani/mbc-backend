@@ -1,0 +1,8 @@
+{
+  "name": "mbc-echo-server",
+  "private": true,
+  "description": "laravel-echo-server: relays Laravel broadcasts from Redis to Socket.IO clients. Run via deploy/pm2/ecosystem.config.js (mbc-dev-echo).",
+  "dependencies": {
+    "laravel-echo-server": "1.6.3"
+  }
+}

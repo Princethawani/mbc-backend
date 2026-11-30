@@ -10,5 +10,5 @@ class radioAdverts extends Model
     use HasFactory;
     protected $table = "radio_adverts";
     protected $guarded = ["id", "created_at", "updated_at"];
-    protected $fillable = ["userId","title", "videoUrl", "startDate", "endDate"];
+    protected $fillable = ["userId","title", "audioUrl", "startDate", "endDate"];
 }

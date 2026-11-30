@@ -148,10 +148,8 @@ class DeleteAccountController extends Controller
             DB::table('news_comments_reactions')->where('userId', $user->id)->delete();
             DB::table('replies')->where('userId', $user->id)->delete();
 
-            // Delete uploaded profile photo if exists
-            if ($user->profile_photo_path && Storage::exists($user->profile_photo_path)) {
-                Storage::delete($user->profile_photo_path);
-            }
+            // Delete uploaded profile photo (public/uploads or S3)
+            \App\Services\MediaStorage::delete($user->profile_photo_path);
 
             // Delete access tokens (if using Sanctum or Passport)
             if (method_exists($user, 'tokens')) {

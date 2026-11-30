@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\SubCategory;
+use App\Services\MediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Pagination\Paginator;
@@ -50,29 +51,15 @@ class CategoryController extends Controller
     public function store(Request $request) {
         $validatedData = $request->validate([
             'name' => 'required',
-            'image' => 'image|mimes:jpeg,png,jpg,gif|max:11048',
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:11048',
         ]);
 
 //        dd($validatedData);
         $name = $validatedData["name"];
         try {
-            $file = $request->file('image');
-            $destinationPath = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
-            $type = $file->getClientMimeType();
-            $size = $file->getSize();
-            $destinationPath = public_path('uploads');
-
-            $upload_success = $file->move($destinationPath, $fileName);
-            $imageUrl = asset('uploads/' . $fileName);
-
-
-            if(!$upload_success ) {
-                throw new Exception("failed to save file");
-            }
+            $imageUrl = MediaStorage::store($request->file('image'), 'categories');
         }
-        catch (Exception $exception) {
+        catch (\Throwable $exception) {
             return Response::json("{$exception->getMessage()}", 400);
         }
         $Category = new Category();
@@ -95,6 +82,7 @@ class CategoryController extends Controller
     public function  delete($id) {
         $category = Category::find($id);
         if ($category) {
+            MediaStorage::delete($category->thumbnailUrl);
             $category->delete();
             return response()->json(['message' => 'category deleted successfully'],200);
 
@@ -145,24 +133,14 @@ class CategoryController extends Controller
 
         $category->name = $validatedData['name'];
 
+        $oldUrl = null;
         if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            $destinationPath = public_path('uploads');
-
-            if ($category->thumbnailUrl) {
-                // Delete the existing image file
-                $existingImagePath = public_path($category->thumbnailUrl);
-                if (file_exists($existingImagePath)) {
-                    unlink($existingImagePath);
-                }
-            }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $category->thumbnailUrl = 'uploads/' . $fileName;
+            $oldUrl = $category->thumbnailUrl;
+            $category->thumbnailUrl = MediaStorage::store($request->file('image'), 'categories');
         }
 
         $category->save();
+        MediaStorage::delete($oldUrl);
 
         return redirect()->back()->with('success', 'category updated successfully.');
     }

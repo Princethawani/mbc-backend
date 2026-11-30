@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Testing\Fluent\Concerns\Has;
+use App\Services\MediaStorage;
 
 class UserController extends Controller
 {
@@ -1651,18 +1652,15 @@ public function updateUserProfileAPI(Request $request) {
                 'image' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
             ]);
 
-            // Delete old image if exists
-            if ($profile->profile_photo_path && file_exists(public_path($profile->profile_photo_path))) {
-                unlink(public_path($profile->profile_photo_path));
-            }
-
-            $image = $request->file('image');
-            $imageName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($image);
-            $image->move(public_path('uploads'), $imageName);
-            $profile->profile_photo_path = 'uploads/' . $imageName;
+            // Unique name per user (the old timestamp-only name let two users overwrite each other's photo).
+            $oldPhoto = $profile->profile_photo_path;
+            $profile->profile_photo_path = MediaStorage::store($request->file('image'), 'users/avatars', (string) $profile->id);
         }
 
         $profile->save();
+        if (isset($oldPhoto)) {
+            MediaStorage::delete($oldPhoto);
+        }
         $profile->refresh();
 
     } catch (Exception $exception) {
@@ -1735,18 +1733,15 @@ public function updateUserProfileAPI(Request $request) {
                     'image' => 'image|mimes:jpeg,png,jpg,gif|max:2048', // Max size 2MB
                 ]);
 
-                $image = $request->file('image');
-                $imageName = time() . '.' . \App\Helpers\Helper::SafeUploadExtension($image);
-
-                // Make sure the 'uploads' directory exists
-                $image->move(public_path('uploads'), $imageName);
-
-                // Save the relative path to the database
-                $profile->profile_photo_path = 'uploads/' . $imageName;
+                $oldPhoto = $profile->profile_photo_path;
+                $profile->profile_photo_path = MediaStorage::store($request->file('image'), 'users/avatars', (string) $profile->id);
             }
 
             // Save updated profile
             $profile->save();
+            if (isset($oldPhoto)) {
+                MediaStorage::delete($oldPhoto);
+            }
             $profile->refresh();
         } catch (Exception $exception) {
             return Helper::APIResponse(0, "{$exception->getMessage()}", HTTP_FAILED, ['errors' => $exception->getMessage()]);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 use App\Models\SubCategory;
+use App\Services\MediaStorage;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
@@ -22,29 +23,15 @@ class SubCategoryController extends Controller
             'name' => 'required',
             'categoryId'=>'required',
             'description'=>'required',
-            'thumbnailUrl' => 'image|mimes:jpeg,png,jpg,gif|max:11048',
+            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif|max:11048',
         ]);
         $name = $validatedData["name"];
         $categoryId = $validatedData["categoryId"];
         $description = $validatedData["description"];
         try {
-            $file = $request->file('thumbnail');
-            $destinationPath = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
-            $type = $file->getClientMimeType();
-            $size = $file->getSize();
-            $destinationPath = public_path('uploads');
-
-            $upload_success = $file->move($destinationPath, $fileName);
-            $thumbnailUrl = asset('uploads/' . $fileName);
-
-
-            if(!$upload_success ) {
-                throw new Exception("failed to save file");
-            }
+            $thumbnailUrl = MediaStorage::store($request->file('thumbnail'), 'subcategories');
         }
-        catch (Exception $exception) {
+        catch (\Throwable $exception) {
             return Response::json("{$exception->getMessage()}", 400);
         }
         $subCategory = new SubCategory();
@@ -61,6 +48,7 @@ class SubCategoryController extends Controller
     public function  delete($id) {
         $subCategory = SubCategory::find($id);
         if ($subCategory) {
+            MediaStorage::delete($subCategory->thumbnailUrl);
             $subCategory->delete();
             return response()->json(['message' => 'Subcategory deleted successfully'],200);
         }
@@ -100,24 +88,14 @@ class SubCategoryController extends Controller
         $subCategory->name = $validatedData['name'];
         $subCategory->description = $validatedData['description'];
 
+        $oldUrl = null;
         if ($request->hasFile('thumbnail')) {
-            $file = $request->file('thumbnail');
-            $destinationPath = public_path('uploads');
-
-            if ($subCategory->thumbnailUrl) {
-                // Delete the existing image file
-                $existingImagePath = public_path($subCategory->thumbnailUrl);
-                if (file_exists($existingImagePath)) {
-                    unlink($existingImagePath);
-                }
-            }
-
-            $fileName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $fileName);
-            $subCategory->thumbnailUrl = 'uploads/' . $fileName;
+            $oldUrl = $subCategory->thumbnailUrl;
+            $subCategory->thumbnailUrl = MediaStorage::store($request->file('thumbnail'), 'subcategories');
         }
 
         $subCategory->save();
+        MediaStorage::delete($oldUrl);
 
         return redirect()->back()->with('success', 'sub category updated successfully.');
     }

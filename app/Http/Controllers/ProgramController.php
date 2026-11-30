@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
 use App\Models\SubCategory;
 use App\Models\Season;
+use App\Services\MediaStorage;
 
 
 class ProgramController extends Controller
@@ -112,21 +113,15 @@ public function store(Request $request)
             return back()->withErrors(['video' => 'Invalid video file']);
         }
 
-        $destinationPath = public_path('uploads');
-
-        $thumbNailName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($thumbnail);
-        $thumbnail_success = $thumbnail->move($destinationPath, $thumbNailName);
-        $thumbnailUrl = asset('uploads/' . $thumbNailName);
-
-        $videoName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($video);
-        $video_success = $video->move($destinationPath, $videoName);
-        $videoUrl = asset('uploads/' . $videoName);
-
-        if (!$video_success || !$thumbnail_success) {
-            throw new \Exception("Failed to save files");
+        $thumbnailUrl = MediaStorage::store($thumbnail, 'programs/thumbnails');
+        try {
+            $videoUrl = MediaStorage::store($video, 'programs/videos');
+        } catch (\Throwable $e) {
+            MediaStorage::delete($thumbnailUrl); // don't leave an orphaned thumbnail behind
+            throw $e;
         }
 
-    } catch (\Exception $exception) {
+    } catch (\Throwable $exception) {
         return redirect()->back()->withErrors(['upload_error' => $exception->getMessage()]);
     }
 
@@ -155,7 +150,7 @@ public function store(Request $request)
             'subcategory' => 'sometimes',
             'season' => 'sometimes',
             'thumbnail' => 'image|mimes:jpeg,png,jpg,gif|max:11048',
-            'video' => 'mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:80480',
+            'video' => 'mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:512000',
         ]);
 
         $program = program::find($id);
@@ -175,40 +170,20 @@ public function store(Request $request)
             $program->seasonId = $validatedData['season'];
         }
 
+        $replaced = [];
         if ($request->hasFile('thumbnail')) {
-            $file = $request->file('thumbnail');
-            $destinationPath = public_path('uploads');
-
-            if ($program->thumbnailUrl) {
-                // Delete the existing image file
-                $existingThumbnailPath = public_path($program->imageUrl);
-                if (file_exists($existingThumbnailPath)) {
-                    unlink($existingThumbnailPath);
-                }
-            }
-
-            $thumbNailName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $thumbNailName);
-            $program->thumbnailUrl = 'uploads/' . $thumbNailName;
+            $replaced[] = $program->thumbnailUrl;
+            $program->thumbnailUrl = MediaStorage::store($request->file('thumbnail'), 'programs/thumbnails');
         }
         if ($request->hasFile('video')) {
-            $file = $request->file('video');
-            $destinationPath = public_path('uploads');
-
-            if ($program->videoUrl) {
-                // Delete the existing image file
-                $existingVideoPath = public_path($program->videoUrl);
-                if (file_exists($existingVideoPath)) {
-                    unlink($existingVideoPath);
-                }
-            }
-
-            $videoName = '_' . time() . '.' . \App\Helpers\Helper::SafeUploadExtension($file);
-            $file->move($destinationPath, $videoName);
-            $program->vidoeUrl = 'uploads/' . $videoName;
+            $replaced[] = $program->videoUrl;
+            $program->videoUrl = MediaStorage::store($request->file('video'), 'programs/videos');
         }
 
         $program->save();
+        foreach ($replaced as $oldUrl) {
+            MediaStorage::delete($oldUrl);
+        }
 
         return redirect()->back()->with('success', 'Program updated successfully.');
     }
@@ -218,6 +193,8 @@ public function store(Request $request)
     {
         $program = program::find($id);
         if ($program) {
+            MediaStorage::delete($program->thumbnailUrl);
+            MediaStorage::delete($program->videoUrl);
             $program->delete();
             return response()->json(['message' => 'program deleted successfully'],200);
 

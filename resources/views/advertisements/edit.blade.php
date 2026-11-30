@@ -60,8 +60,8 @@
                         <!-- Advert Video -->
                         <div class="col-md-6">
                             <div class="form-floating">
-                                <input type="file" id="advertVideo" class="form-control" name="advertVideo" accept="video/*" required>
-                                <label for="advertVideo">Advert Video</label>
+                                <input type="file" id="advertVideo" class="form-control" name="advertVideo" accept="video/*">
+                                <label for="advertVideo">Replace video (optional)</label>
                             </div>
                         </div>
                     </div>
