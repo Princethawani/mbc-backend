@@ -22,6 +22,7 @@ class AdvertController extends Controller
     $promoAdverts = advertisement::select('id', 'title', 'videoUrl')
         ->where('startDate', '<=', $currentDateTime)
         ->where('endDate', '>=', $currentDateTime)
+        ->whereIn('approval_status', \App\Services\Approvals::VISIBLE_IN_APP)
         ->get();
 
     // Return the raw video URLs.

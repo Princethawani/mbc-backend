@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\advertisement;
 use App\Services\MediaStorage;
+use App\Services\Approvals;
 use Illuminate\Support\Facades\Response;
 use App\Http\Controllers\Concerns\ListsScheduledAdverts;
 
@@ -54,14 +55,16 @@ class AdvertisementController extends Controller
         $advertisement->endDate = $endDate;
         $advertisement->videoUrl = $videoUrl;
         $advertisement->save();
+        $approval = Approvals::submit('advert', $advertisement, 'create');
 
         // Redirect back with success message
-        return redirect()->back()->with('success', 'Advert stored successfully');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert stored successfully'));
     }
     public function  delete($id) {
         $advert = advertisement::find($id);
         if ($advert) {
             MediaStorage::delete($advert->videoUrl);
+            Approvals::withdraw('advert', (int) $advert->id);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -101,10 +104,12 @@ class AdvertisementController extends Controller
             $advertisement->videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/video');
         }
 
+        $changes = Approvals::diff($advertisement);
         $advertisement->save();
+        $approval = Approvals::submit('advert', $advertisement, 'update', $changes);
         MediaStorage::delete($oldUrl); // only once the new file is safely recorded
 
-        return redirect()->back()->with('success', 'Advert updated successfully.');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert updated successfully.'));
     }
     public function search(Request $request)
     {

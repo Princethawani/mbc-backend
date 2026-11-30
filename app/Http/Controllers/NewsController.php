@@ -12,6 +12,7 @@ use App\Helpers\Helper;
 use App\Models\NewsReaction;
 use App\Models\News;
 use App\Services\MediaStorage;
+use App\Services\Approvals;
 use App\Models\NewsCommentsReaction;
 use App\Models\newsComments;
 
@@ -26,6 +27,7 @@ class NewsController extends Controller
     {
         // Load only the counts of comments and reactions
         $news = News::withCount(['comments', 'reactions'])
+            ->whereIn('approval_status', \App\Services\Approvals::VISIBLE_IN_APP)
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -333,7 +335,8 @@ class NewsController extends Controller
             $news->{$column} = $url;
         }
         $news->save();
-        return redirect()->back()->with('success', 'News stored successfully');
+        $approval = Approvals::submit('news', $news, 'create');
+        return redirect()->back()->with('success', Approvals::message($approval, 'News stored successfully'));
 
     }
 
@@ -344,6 +347,7 @@ class NewsController extends Controller
             MediaStorage::delete($news->attachmentUrl2);
             MediaStorage::delete($news->attachmentUrl3);
             // error_log("news " . $news);
+            Approvals::withdraw('news', (int) $news->id);
             $news->delete();
             return response()->json(['message' => 'News deleted successfully'],200);
         }
@@ -400,10 +404,12 @@ class NewsController extends Controller
             }
         }
 
+        $changes = Approvals::diff($news);
         $news->save();
+        $approval = Approvals::submit('news', $news, 'update', $changes);
         array_map([MediaStorage::class, 'delete'], $replaced);
 
-        return redirect()->back()->with('success', 'news updated successfully.');
+        return redirect()->back()->with('success', Approvals::message($approval, 'news updated successfully.'));
     }
 
     public function search(Request $request)
@@ -412,22 +418,5 @@ class NewsController extends Controller
         return redirect()->route('news', ['q' => $request->input('searchText')]);
     }
 
-    public function  approve($id) {
-
-        if (UserSession::PrimaryRole() != "News Editor") {
-
-            return response()->json(['error' => 'you are not allowed to approve news'], 404);
-        }
-        $news = News::find($id);
-        if ($news) {
-            $news->status = "approved";
-            $news->save();
-            return response()->json(['message' => 'News article approved!'],200);
-        }
-        else {
-            return response()->json(['error' => 'News not found'],404);
-        }
-
-    }
 
 }

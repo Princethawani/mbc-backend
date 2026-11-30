@@ -5,23 +5,30 @@
     // An item is active on its index page and every sub-page (upload, edit, show…).
     $active = fn (...$patterns) => request()->is(...$patterns) ? 'active' : '';
 
+    // Waiting approvals for this user (cached briefly: every query to the remote DB is slow).
+    $approvalCount = ($user && \App\Services\Approvals::isApprover($user))
+        ? \Illuminate\Support\Facades\Cache::remember('approvals.pending.' . $user->id, 60, fn () => \App\Services\Approvals::pendingCountFor($user))
+        : 0;
+    $approverRoles = ['Super Admin', 'News Editor', 'Programmes Approver', 'Commercial Approver'];
+
     // Sections are listed in order; items are only shown to the roles named (null = everyone signed in).
     $sections = [
         'Overview' => [
             ['label' => 'Dashboard', 'icon' => 'bx-home-circle', 'route' => 'dashboard', 'match' => ['dashboard', 'dashboard/online-users', 'dashboard/live-tv-radio-streams']],
             ['label' => 'Live Feed Monitor', 'icon' => 'bx-broadcast', 'route' => 'live_feed_monitor', 'match' => ['dashboard/live/*']],
             ['label' => 'Comments', 'icon' => 'bx-message-dots', 'route' => 'comments.index', 'match' => ['comments*']],
+            ['label' => 'Approvals', 'icon' => 'bx-check-shield', 'route' => 'approvals.index', 'match' => ['approvals*'], 'roles' => $approverRoles, 'badge' => $approvalCount],
         ],
         'Commercial' => [
-            ['label' => 'Subscriptions', 'icon' => 'bx-id-card', 'route' => 'subscribers', 'match' => ['subscribers*'], 'roles' => ['Super Admin', 'Commercial Department']],
-            ['label' => 'Payments', 'icon' => 'bx-wallet', 'route' => 'sales', 'match' => ['sales*'], 'roles' => ['Super Admin', 'Commercial Department']],
-            ['label' => 'Video Adverts', 'icon' => 'bx-movie-play', 'route' => 'advertisements', 'match' => ['advertisements*', 'upload-advert', 'search-advert'], 'roles' => ['Super Admin', 'Commercial Department']],
-            ['label' => 'Radio Adverts', 'icon' => 'bx-radio', 'route' => 'radio-adverts', 'match' => ['radio-adverts*', 'upload-radio-advert', 'search-radio-advert'], 'roles' => ['Super Admin', 'Commercial Department']],
+            ['label' => 'Subscriptions', 'icon' => 'bx-id-card', 'route' => 'subscribers', 'match' => ['subscribers*'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
+            ['label' => 'Payments', 'icon' => 'bx-wallet', 'route' => 'sales', 'match' => ['sales*'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
+            ['label' => 'Video Adverts', 'icon' => 'bx-movie-play', 'route' => 'advertisements', 'match' => ['advertisements*', 'upload-advert', 'search-advert'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
+            ['label' => 'Radio Adverts', 'icon' => 'bx-radio', 'route' => 'radio-adverts', 'match' => ['radio-adverts*', 'upload-radio-advert', 'search-radio-advert'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
         ],
         'Content' => [
-            ['label' => 'News', 'icon' => 'bx-news', 'route' => 'news', 'match' => ['news*', 'upload-news', 'search-news'], 'roles' => ['Super Admin', 'Newsroom']],
-            ['label' => 'Categories', 'icon' => 'bx-category', 'route' => 'categories', 'match' => ['categories*', 'sub-categories*', 'upload-category', 'search-category'], 'roles' => ['Super Admin', 'Newsroom']],
-            ['label' => 'TV Programs', 'icon' => 'bx-tv', 'route' => 'programs', 'match' => ['programs', 'programs/*', 'upload-program', 'search-program'], 'roles' => ['Super Admin', 'Production']],
+            ['label' => 'News', 'icon' => 'bx-news', 'route' => 'news', 'match' => ['news*', 'upload-news', 'search-news'], 'roles' => ['Super Admin', 'Newsroom', 'News Editor']],
+            ['label' => 'Categories', 'icon' => 'bx-category', 'route' => 'categories', 'match' => ['categories*', 'sub-categories*', 'upload-category', 'search-category'], 'roles' => ['Super Admin', 'Newsroom', 'News Editor']],
+            ['label' => 'TV Programs', 'icon' => 'bx-tv', 'route' => 'programs', 'match' => ['programs', 'programs/*', 'upload-program', 'search-program'], 'roles' => ['Super Admin', 'Production', 'Programmes Approver']],
         ],
         'Administration' => [
             ['label' => 'Reports', 'icon' => 'bx-bar-chart-alt-2', 'route' => 'reports', 'match' => ['reports*'], 'roles' => ['Super Admin']],
@@ -99,6 +106,9 @@
                     <a href="{{ route($item['route']) }}" class="menu-link" @if($active(...$item['match'])) aria-current="page" @endif>
                         <i class="menu-icon tf-icons bx {{ $item['icon'] }}"></i>
                         <div>{{ $item['label'] }}</div>
+                        @if(!empty($item['badge']))
+                            <span class="badge rounded-pill bg-warning text-dark ms-auto" title="Waiting for your approval">{{ $item['badge'] }}</span>
+                        @endif
                     </a>
                 </li>
             @endforeach

@@ -153,6 +153,7 @@ class CommentNewsController extends Controller
         }, 'reactions.user' => function ($query) {
             $query->select('id', 'name', 'profile_photo_path');
         }])
+            ->whereIn('approval_status', \App\Services\Approvals::VISIBLE_IN_APP)
             ->find($newsId);
 
         if (!$news) {

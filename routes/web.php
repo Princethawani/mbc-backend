@@ -60,6 +60,11 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
      */
 
     // Admin Routes
+    // Department approvals (approvers and Super Admins; checked in ApprovalController/Approvals)
+    Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
+    Route::post('/approvals/{approvalRequest}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');
+    Route::post('/approvals/{approvalRequest}/reject', [\App\Http\Controllers\ApprovalController::class, 'reject'])->name('approvals.reject');
+
     Route::get('/super-user',  [\App\Http\Controllers\AdminController::class, 'display'])->name('super-user');
     Route::post('/super-user/create', [\App\Http\Controllers\AdminController::class, 'AddAdmin'])->name('super-user.create');
     Route::post('/super-user/grant', [\App\Http\Controllers\AdminController::class, 'grantRole'])->name('super-user.grant');
@@ -130,7 +135,6 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
     Route::post('/search-news', [\App\Http\Controllers\NewsController::class, 'search'])->name('search-news');
     Route::post('/store-news', [\App\Http\Controllers\NewsController::class, 'store'])->name('store-news');
     Route::get('/news/{id}/delete', [\App\Http\Controllers\NewsController::class, 'delete'])->name('delete-news');
-    Route::get('/news/{id}/approve', [\App\Http\Controllers\NewsController::class, 'approve'])->name('approve-news');
     Route::get('news/{id}/edit', [\App\Http\Controllers\NewsController::class, 'edit'])->name('edit-news');
     Route::get('news/{id}/read', [\App\Http\Controllers\NewsController::class, 'read'])->name('read-news');
     Route::get('news/{id}/load-comments', [\App\Http\Controllers\NewsController::class, 'loadComments'])->name('load-comments');

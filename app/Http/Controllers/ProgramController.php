@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Response;
 use App\Models\SubCategory;
 use App\Models\Season;
 use App\Services\MediaStorage;
+use App\Services\Approvals;
 
 
 class ProgramController extends Controller
@@ -136,8 +137,9 @@ public function store(Request $request)
     $program->thumbnailUrl = $thumbnailUrl;
     $program->videoUrl = $videoUrl;
     $program->save();
+    $approval = Approvals::submit('program', $program, 'create');
 
-    return redirect()->back()->with('success', 'Program stored successfully');
+    return redirect()->back()->with('success', Approvals::message($approval, 'Program stored successfully'));
 }
 
 
@@ -180,12 +182,14 @@ public function store(Request $request)
             $program->videoUrl = MediaStorage::store($request->file('video'), 'programs/videos');
         }
 
+        $changes = Approvals::diff($program);
         $program->save();
+        $approval = Approvals::submit('program', $program, 'update', $changes);
         foreach ($replaced as $oldUrl) {
             MediaStorage::delete($oldUrl);
         }
 
-        return redirect()->back()->with('success', 'Program updated successfully.');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Program updated successfully.'));
     }
 
     
@@ -195,6 +199,7 @@ public function store(Request $request)
         if ($program) {
             MediaStorage::delete($program->thumbnailUrl);
             MediaStorage::delete($program->videoUrl);
+            Approvals::withdraw('program', (int) $program->id);
             $program->delete();
             return response()->json(['message' => 'program deleted successfully'],200);
 

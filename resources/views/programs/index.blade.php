@@ -32,6 +32,7 @@
             $categoryFilter .= '<option value="' . e($cat->id) . '"' . ((string) $categoryId === (string) $cat->id ? ' selected' : '') . '>' . e($cat->name) . '</option>';
         }
         $categoryFilter .= '</select>';
+        $approvalInfo = \App\Services\Approvals::latestFor('program', $programs->pluck('id'));
     @endphp
 
     <div class="content-wrapper">
@@ -86,6 +87,7 @@
                                 @endif
                             </div>
                             <h5 class="card-title line-clamp-2 mb-2">{{ $program->title }}</h5>
+                            <div class="mb-2">@include('partials.approval-badge', ['status' => $program->approval_status, 'approval' => $approvalInfo[$program->id] ?? null])</div>
                             <p class="card-text text-muted small line-clamp-2 mb-3">{{ $program->description }}</p>
                             <div class="d-flex gap-3 text-muted small mt-auto">
                                 <span title="Unique viewers"><i class="bx bx-show me-1"></i>{{ number_format($program->viewer_count) }} {{ \Illuminate\Support\Str::plural('view', $program->viewer_count) }}</span>

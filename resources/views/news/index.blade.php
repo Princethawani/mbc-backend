@@ -22,6 +22,7 @@
 @section('content')
     @php
         $isImage = fn ($url) => $url && preg_match('/\.(jpe?g|png|gif|webp|avif)(\?.*)?$/i', $url);
+        $approvalInfo = \App\Services\Approvals::latestFor('news', $newsArticles->pluck('id'));
     @endphp
 
     <div class="content-wrapper">
@@ -73,6 +74,7 @@
                             <h5 class="card-title line-clamp-2 mb-2">
                                 <a href="{{ route('read-news', ['id' => $news->id]) }}" class="text-body">{{ $news->title }}</a>
                             </h5>
+                            <div class="mb-2">@include('partials.approval-badge', ['status' => $news->approval_status, 'approval' => $approvalInfo[$news->id] ?? null])</div>
                             <p class="card-text text-muted line-clamp-3 mb-3">{{ \Illuminate\Support\Str::limit(strip_tags($news->content), 220) }}</p>
                             <div class="d-flex gap-3 text-muted small mt-auto">
                                 <span title="Comments"><i class="bx bx-message-dots me-1"></i>{{ number_format($news->comment_count) }}</span>

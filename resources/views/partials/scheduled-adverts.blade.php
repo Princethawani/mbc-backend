@@ -15,6 +15,7 @@
         try { return \Carbon\Carbon::parse($value)->startOfDay(); } catch (\Throwable $e) { return null; }
     };
     $mediaUrl = fn ($path) => $path ? url($path) : null;
+    $approvalInfo = \App\Services\Approvals::latestFor($approvalType, $advertisements->pluck('id'));
     $tabs = [
         ''          => ['All',       $stats['total']],
         'live'      => ['Live now',  $stats['live']],
@@ -98,6 +99,7 @@
                             <h5 class="card-title mb-0 text-truncate" title="{{ $advert->title }}">{{ $advert->title }}</h5>
                             <span class="badge {{ $badgeClass }} flex-shrink-0">{{ $badgeText }}</span>
                         </div>
+                        <div class="mb-2">@include('partials.approval-badge', ['status' => $advert->approval_status, 'approval' => $approvalInfo[$advert->id] ?? null])</div>
                         <small class="text-muted mb-3">
                             <i class="bx bx-calendar me-1"></i>
                             {{ $start ? $start->format('d M Y') : '—' }} → {{ $end ? $end->format('d M Y') : '—' }}

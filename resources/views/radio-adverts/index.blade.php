@@ -21,6 +21,7 @@
         'noun' => 'advert',
         'media' => 'audio',
         'mediaField' => 'audioUrl',
+        'approvalType' => 'radio_advert',
         'indexRoute' => 'radio-adverts',
         'uploadRoute' => 'upload-radio-advert',
         'editRoute' => 'edit-radio-advert',

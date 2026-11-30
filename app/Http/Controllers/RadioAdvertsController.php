@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Exception;
 use App\Models\radioAdverts;
 use App\Services\MediaStorage;
+use App\Services\Approvals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use App\Http\Controllers\Concerns\ListsScheduledAdverts;
@@ -47,13 +48,15 @@ class RadioAdvertsController extends Controller
         $advertisement->endDate = $endDate;
         $advertisement->audioUrl = $audioUrl;
         $advertisement->save();
+        $approval = Approvals::submit('radio_advert', $advertisement, 'create');
     
-        return redirect()->back()->with('success', 'Advert stored successfully');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert stored successfully'));
     }
     public function  delete($id) {
         $advert = radioAdverts::find($id);
         if ($advert) {
             MediaStorage::delete($advert->audioUrl);
+            Approvals::withdraw('radio_advert', (int) $advert->id);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -94,10 +97,12 @@ class RadioAdvertsController extends Controller
             $advertisement->audioUrl = MediaStorage::store($request->file('advertAudio'), 'adverts/radio');
         }
 
+        $changes = Approvals::diff($advertisement);
         $advertisement->save();
+        $approval = Approvals::submit('radio_advert', $advertisement, 'update', $changes);
         MediaStorage::delete($oldUrl);
 
-        return redirect()->back()->with('success', 'Advert updated successfully.');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert updated successfully.'));
     }
     public function search(Request $request)
     {

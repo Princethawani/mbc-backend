@@ -15,7 +15,10 @@ class RadioAdController extends Controller
         public function index()
     {
         {
-            $RadioAdvert = RadioAdvert::select('id', 'title', 'videoUrl')->get();
+            $RadioAdvert = RadioAdvert::select('id', 'title', 'audioUrl')
+                ->whereIn('approval_status', \App\Services\Approvals::VISIBLE_IN_APP)
+                ->get()
+                ->map(fn ($ad) => ['id' => $ad->id, 'title' => $ad->title, 'audioUrl' => $ad->audioUrl, 'videoUrl' => $ad->audioUrl]);
 
         return response()->json([
             'data' => $RadioAdvert,

@@ -6,6 +6,7 @@ use App\Models\promoAdverts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use App\Services\MediaStorage;
+use App\Services\Approvals;
 
 class PromoAdvertsController extends Controller{
 
@@ -41,13 +42,15 @@ class PromoAdvertsController extends Controller{
         $advertisement->endDate = $endDate;
         $advertisement->videoUrl = $videoUrl;
         $advertisement->save();
-        return redirect()->back()->with('success', 'Advert stored successfully');
+        $approval = Approvals::submit('promo_advert', $advertisement, 'create');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert stored successfully'));
 
     }
     public function  delete($id) {
         $advert = promoAdverts::find($id);
         if ($advert) {
             MediaStorage::delete($advert->videoUrl);
+            Approvals::withdraw('promo_advert', (int) $advert->id);
             $advert->delete();
             return response()->json(['message' => 'advert deleted successfully'],200);
 
@@ -87,10 +90,12 @@ class PromoAdvertsController extends Controller{
             $advertisement->videoUrl = MediaStorage::store($request->file('advertVideo'), 'adverts/promo');
         }
 
+        $changes = Approvals::diff($advertisement);
         $advertisement->save();
+        $approval = Approvals::submit('promo_advert', $advertisement, 'update', $changes);
         MediaStorage::delete($oldUrl);
 
-        return redirect()->back()->with('success', 'Advert updated successfully.');
+        return redirect()->back()->with('success', Approvals::message($approval, 'Advert updated successfully.'));
     }
     public function search(Request $request)
     {

@@ -184,9 +184,27 @@ Staff sign in at `/login`. What they see depends on their role:
 | **Commercial Department** | Subscriptions, Payments, Video Adverts, Radio Adverts |
 | **Newsroom** | News, Categories |
 | **Production** | TV Programs |
-| **News Editor** | Approving news articles |
+| **News Editor** | Approves News; also sees the News pages |
+| **Programmes Approver** | Approves TV programs; also sees TV Programs |
+| **Commercial Approver** | Approves adverts; also sees the Commercial pages |
 
-Everyone signed in also sees Dashboard, Live Feed Monitor and Comments. Other roles in the database (`Mobile App User`, and `Mobile Admin` / `Customer` on the `Mobile` guard) belong to app users, not staff.
+Everyone signed in also sees Dashboard, Live Feed Monitor and Comments.
+
+### Approvals
+
+Content made by department staff must be approved by that department's approver before it shows in the app (`App\Services\Approvals`, page: **Approvals**).
+
+| Department | Staff role | Approver role | Content |
+|---|---|---|---|
+| News | Newsroom | News Editor | News articles |
+| Programmes | Production | Programmes Approver | TV programs |
+| Commercial | Commercial Department | Commercial Approver | Video, radio and promo adverts |
+
+- **New item by staff** → *Pending approval*, hidden from the app. The approver is emailed.
+- **Edit by staff** → *Changes pending*, stays visible; the approver sees what changed.
+- **Approve** → visible in the app. **Send back** (reason required) → hidden until fixed; the submitter is emailed the reason.
+- Approvers and Super Admins publish directly. If a department has no approver yet, Super Admins are emailed.
+- The app API only returns items that are approved (or approved with changes under review). Other roles in the database (`Mobile App User`, and `Mobile Admin` / `Customer` on the `Mobile` guard) belong to app users, not staff.
 
 **Adding staff** (Super Admin → User Management → Staff Accounts):
 

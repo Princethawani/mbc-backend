@@ -21,6 +21,7 @@
         'noun' => 'advert',
         'media' => 'video',
         'mediaField' => 'videoUrl',
+        'approvalType' => 'advert',
         'indexRoute' => 'advertisements',
         'uploadRoute' => 'upload-advert',
         'editRoute' => 'edit-advert',
