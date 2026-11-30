@@ -90,7 +90,9 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => 'password_resets',
-            'expire' => 60,
+            // Minutes a reset link stays valid. Also used by the staff welcome email's
+            // "set your password" link, so it is a day rather than an hour.
+            'expire' => (int) env('PASSWORD_RESET_EXPIRE', 1440),
             'throttle' => 60,
         ],
     ],

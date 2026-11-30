@@ -7,6 +7,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Role;
+use App\Mail\StaffWelcome;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -49,7 +53,8 @@ class AdminController extends Controller
             'dob'      => 'required|date',
             'gender'   => 'required|string',
             'role'     => ['required', 'string', \Illuminate\Validation\Rule::in(self::portalRoles()->all())],
-            'password' => 'required|string|min:6|confirmed',
+            // Optional: leave empty and the person chooses their own via the welcome email.
+            'password' => 'nullable|string|min:6|confirmed',
         ], [
             'email.unique' => 'An account already uses this email. To make that person staff, use "Grant access to an existing account" instead.',
         ]);
@@ -68,7 +73,8 @@ class AdminController extends Controller
                 'country'   => 'MW',
                 'city'      => 'Blantyre',
                 'unique_id' => uniqid('USR_'),
-                'password'  => Hash::make($request->password),
+                // No password given → an unguessable one; they set theirs from the welcome email.
+                'password'  => Hash::make($request->filled('password') ? $request->password : Str::random(40)),
             ]);
 
             // ✅ 3. Assign Spatie role SAFELY
@@ -79,7 +85,11 @@ class AdminController extends Controller
                 'role'    => $request->role
             ]);
 
-            return redirect()->back()->with('success', 'User added successfully');
+            $emailed = $this->sendWelcome($user, $request->role, false);
+
+            return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
+                ? "{$user->name} was added. A welcome email with a link to set their password was sent to {$user->email}."
+                : "{$user->name} was added, but the welcome email could not be sent. Ask them to use \"Forgot password\" on the sign-in page.");
 
         } catch (\Throwable $e) {
             Log::error('Failed to create user', [
@@ -118,6 +128,33 @@ class AdminController extends Controller
             'granted_by' => auth()->id(),
         ]);
 
-        return redirect()->back()->with('success', "{$user->name} now has the {$request->grant_role} role and can sign in to the portal with their existing password.");
+        $emailed = $this->sendWelcome($user, $request->grant_role, true);
+
+        return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
+            ? "{$user->name} now has the {$request->grant_role} role. They were emailed at {$user->email} and can sign in with their existing password."
+            : "{$user->name} now has the {$request->grant_role} role, but the email could not be sent. They can sign in with their existing app password.");
+    }
+
+    /**
+     * Email the person their role and a one-time "set your password" link.
+     * Returns false (and logs) if sending fails; the account is kept either way.
+     */
+    private function sendWelcome(User $user, string $role, bool $existingAccount): bool
+    {
+        try {
+            $token = Password::broker()->createToken($user);
+            $setPasswordUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
+            $hours = (int) round(config('auth.passwords.users.expire', 1440) / 60);
+
+            Mail::to($user->email, $user->name)->send(
+                new StaffWelcome($user, $role, $setPasswordUrl, route('login'), $existingAccount, max(1, $hours))
+            );
+
+            Log::info('Staff welcome email sent', ['user_id' => $user->id, 'role' => $role, 'by' => auth()->id()]);
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Staff welcome email failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            return false;
+        }
     }
 }

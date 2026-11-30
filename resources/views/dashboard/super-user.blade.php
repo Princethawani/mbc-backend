@@ -87,7 +87,7 @@
                 <div class="card border-0 shadow-sm" style="border-radius: 15px;">
                     <div class="card-header">
                         <h5 class="mb-1">Add a staff member</h5>
-                        <small class="text-muted">They can sign in to this portal straight away.</small>
+                        <small class="text-muted">They'll get a welcome email with their role and a link to set their password.</small>
                     </div>
                     <div class="card-body">
                         @if($errors->any())
@@ -149,14 +149,14 @@
                                 <div class="col-md-6"></div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label" for="password">Password</label>
-                                    <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="6" autocomplete="new-password">
-                                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@else<small class="text-muted">At least 6 characters.</small>@enderror
+                                    <label class="form-label" for="password">Password <span class="text-muted fw-normal">(optional)</span></label>
+                                    <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="6" autocomplete="new-password">
+                                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@else<small class="text-muted">Leave empty and they'll choose their own from the email.</small>@enderror
                                 </div>
 
                                 <div class="col-md-6">
                                     <label class="form-label" for="password_confirmation">Confirm password</label>
-                                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" required autocomplete="new-password">
+                                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" autocomplete="new-password">
                                 </div>
                             </div>
 
@@ -171,7 +171,7 @@
                 <div class="card border-0 shadow-sm mt-4" style="border-radius: 15px;" id="grant-access">
                     <div class="card-header">
                         <h5 class="mb-1">Grant access to an existing account</h5>
-                        <small class="text-muted">For someone who already uses the mobile app. They keep their app account and sign in with their existing password.</small>
+                        <small class="text-muted">For someone who already uses the mobile app. They keep their app account, sign in with their existing password, and get an email about their new access.</small>
                     </div>
                     <div class="card-body">
                         <form method="POST" action="{{ route('super-user.grant') }}" novalidate>

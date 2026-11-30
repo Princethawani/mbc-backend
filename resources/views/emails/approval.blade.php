@@ -12,7 +12,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background:#ffffff; border-radius:12px; overflow:hidden; border-top:4px solid #941e25;">
                 <tr>
                     <td style="padding:28px 28px 8px;">
-                        <div style="font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#941e25; font-weight:bold;">MBC App CMS · Approvals</div>
+                        <div style="font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#941e25; font-weight:bold;">MBC App CMS · {{ $kicker ?? 'Approvals' }}</div>
                         <h1 style="margin:8px 0 0; font-size:20px; line-height:1.3; color:#2b2c40;">{{ $heading }}</h1>
                     </td>
                 </tr>
@@ -26,6 +26,9 @@
                 <tr>
                     <td style="padding:8px 28px 28px;">
                         <a href="{{ $actionUrl }}" style="display:inline-block; background:#941e25; color:#ffffff; text-decoration:none; font-weight:bold; font-size:14px; padding:12px 20px; border-radius:8px;">{{ $actionText }}</a>
+                        @if(!empty($footnote))
+                            <p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#8592a3;">{{ $footnote }}</p>
+                        @endif
                     </td>
                 </tr>
                 <tr>
