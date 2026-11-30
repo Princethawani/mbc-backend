@@ -138,7 +138,7 @@ class Approvals
             $newStatus = in_array($current, self::VISIBLE_IN_APP, true) ? 'changes_pending' : 'pending';
         }
 
-        return DB::transaction(function () use ($type, $config, $department, $user, $id, $action, $changes, $byApprover, $newStatus) {
+        $result = DB::transaction(function () use ($type, $config, $department, $user, $id, $action, $changes, $byApprover, $newStatus) {
             DB::table($config['table'])->where('id', $id)->update(['approval_status' => $newStatus]);
 
             $open = ApprovalRequest::where('approvable_type', $type)->where('approvable_id', $id)
@@ -179,11 +179,19 @@ class Approvals
 
             return $request;
         });
+
+        AuditLog::content($type, $id, $action === 'create' ? 'created' : 'updated', $changes, [
+            'approval' => $byApprover ? 'Published directly (approver)' : ($newStatus === 'changes_pending' ? 'Changes sent for approval' : 'Sent for approval'),
+        ]);
+
+        return $result;
     }
 
-    /** Close open requests when the item itself is deleted. */
+    /** Called right before an item is deleted: logs the deletion and closes open requests. */
     public static function withdraw(string $type, int $id): void
     {
+        AuditLog::content($type, $id, 'deleted');
+
         ApprovalRequest::where('approvable_type', $type)->where('approvable_id', $id)
             ->where('status', 'pending')
             ->update(['status' => 'withdrawn', 'review_comment' => 'Item deleted.', 'updated_at' => now()]);
@@ -232,6 +240,12 @@ class Approvals
             DB::table($config['table'])->where('id', $request->approvable_id)
                 ->update(['approval_status' => $approve ? 'approved' : 'rejected']);
         });
+
+        $title = DB::table($config['table'])->where('id', $request->approvable_id)->value('title');
+        AuditLog::record('approvals', $approve ? 'approved' : 'rejected',
+            ($approve ? 'Approved ' : 'Sent back ') . Str::lower($config['label']) . ($title ? " \"{$title}\"" : ''),
+            $request->approvable_type, $request->approvable_id, $title, [],
+            array_filter(['comment' => $request->review_comment, 'submitted_by' => optional($request->submitter)->name]), $reviewer);
 
         \Illuminate\Support\Facades\Cache::forget('approvals.pending.' . $reviewer->id);
         self::afterCommit(fn () => self::notifySubmitter($request->fresh()));

@@ -86,6 +86,10 @@ class AdminController extends Controller
             ]);
 
             $emailed = $this->sendWelcome($user, $request->role, false);
+            \App\Services\AuditLog::record('accounts', 'created', "Created staff account for {$user->name} ({$request->role})",
+                'user', $user->id, $user->name, [], ['email' => $user->email, 'role' => $request->role,
+                'welcome_email' => $emailed ? 'sent' : 'failed',
+                'sign_in_set_up_by' => $request->filled('password') ? 'admin (typed a password)' : 'the person (via the email link)']);
 
             return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
                 ? "{$user->name} was added. A welcome email with a link to set their password was sent to {$user->email}."
@@ -129,6 +133,9 @@ class AdminController extends Controller
         ]);
 
         $emailed = $this->sendWelcome($user, $request->grant_role, true);
+        \App\Services\AuditLog::record('accounts', 'granted', "Gave {$user->name} the {$request->grant_role} role",
+            'user', $user->id, $user->name, [], ['email' => $user->email, 'role' => $request->grant_role,
+            'welcome_email' => $emailed ? 'sent' : 'failed']);
 
         return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
             ? "{$user->name} now has the {$request->grant_role} role. They were emailed at {$user->email} and can sign in with their existing password."

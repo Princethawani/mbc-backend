@@ -60,6 +60,9 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
      */
 
     // Admin Routes
+    // Activity log (Super Admins; checked in ActivityLogController)
+    Route::get('/activity-log', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-log');
+
     // Department approvals (approvers and Super Admins; checked in ApprovalController/Approvals)
     Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
     Route::post('/approvals/{approvalRequest}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');

@@ -17,6 +17,11 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<class-string, array<int, class-string>>
      */
+    /** Activity log: portal sign-ins / sign-outs / failed attempts. */
+    protected $subscribe = [
+        \App\Listeners\LogStaffAuthentication::class,
+    ];
+
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,

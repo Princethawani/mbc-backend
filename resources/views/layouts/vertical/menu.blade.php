@@ -33,6 +33,7 @@
         'Administration' => [
             ['label' => 'Reports', 'icon' => 'bx-bar-chart-alt-2', 'route' => 'reports', 'match' => ['reports*'], 'roles' => ['Super Admin']],
             ['label' => 'Push Messages', 'icon' => 'bx-bell', 'route' => 'push-messages', 'match' => ['push-messages*', 'add-push-message'], 'roles' => ['Super Admin']],
+            ['label' => 'Activity Log', 'icon' => 'bx-history', 'route' => 'activity-log', 'match' => ['activity-log*'], 'roles' => ['Super Admin']],
         ],
     ];
 

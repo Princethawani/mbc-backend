@@ -29,6 +29,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('hls720:generate720')->everyMinute()->runInBackground();
         $schedule->command('hls1080:generate1080')->everyMinute()->runInBackground();
         $schedule->command('disposable:update')->weekly();
+        // Activity log: delete entries older than ACTIVITY_LOG_KEEP_DAYS (default 365)
+        $schedule->command('activitylog:clean')->dailyAt('02:30');
     }
 
     /**
