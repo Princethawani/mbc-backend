@@ -168,9 +168,9 @@ return [
          */
         Spatie\Permission\PermissionServiceProvider::class,
         Propaganistas\LaravelDisposableEmail\DisposableEmailServiceProvider::class,
-        Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
+        // IdeHelper and Debugbar are dev-only packages; they register themselves via
+        // package auto-discovery when installed. Listing them here breaks `composer install --no-dev`.
 //        Biscolab\ReCaptcha\ReCaptchaServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
         /*
          * Application Service Providers...
          */
