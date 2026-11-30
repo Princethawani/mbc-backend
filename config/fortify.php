@@ -132,7 +132,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Public sign-up is off: staff accounts are created by a Super Admin (Staff Accounts page).
+        // Features::registration(),
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),

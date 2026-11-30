@@ -9,8 +9,22 @@ class LoginResponse implements ContractsLoginResponse
 {
     public function toResponse($request)
     {
+        $user = auth()->user();
+
+        // The portal is for staff only: app users (and accounts without a role) can't sign in here.
+        if (!\App\Services\AuditLog::isStaff($user)) {
+            \App\Services\AuditLog::record('auth', 'login_failed', 'Sign-in refused (no portal role)',
+                'user', optional($user)->id, optional($user)->email, [], ['email' => optional($user)->email], $user);
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->with('status', "This account doesn't have access to the portal. Contact your portal administrator.")
+                ->with('email', optional($user)->email);
+        }
+
         try{
-            $user =  auth()->user();
 
             // Prefer a portal role over the app-user role when an account holds both.
             $roles = $user->getRoleNames();

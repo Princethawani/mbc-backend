@@ -100,6 +100,7 @@ php artisan media:migrate-to-s3             # copy to S3 and update the URLs (lo
 | Variable | Purpose |
 |---|---|
 | `OTP_EMAIL_ENABLED`, `OTP_SMS_ENABLED`, `OTP_IN_APP_ENABLED` | Which OTP channels the app may use |
+| `OTP_RETURN_IN_RESPONSE` | Local development only (`APP_ENV=local`): include the OTP code in the API response. Ignored everywhere else; codes are only sent by SMS/email/push. |
 | `DENY_ACCESS` | When true, new app registrations are refused |
 | `FORCE_INTERNATIONAL_USER_EMAIL` | When true, users outside Malawi must give an email to register |
 | `GOOGLE_CLIENT_IDS` | Allowed Google OAuth client IDs for Google sign-in (comma-separated) |
@@ -176,7 +177,7 @@ Quick check that Redis is up: `redis-cli ping` should print `PONG`.
 
 ## Web portal
 
-Staff sign in at `/login`. What they see depends on their role:
+Staff sign in at `/login`; accounts without a portal role (e.g. app users) are refused, and there is no public sign-up. Every portal page is restricted to the roles below in `routes/web.php` (not just hidden in the menu), and deletes use HTTP `DELETE` with CSRF protection. What each role can use:
 
 | Role | Access |
 |---|---|
@@ -253,8 +254,5 @@ php artisan test
 
 ## Known issues
 
-- **Public registration is enabled** (`Features::registration()` in `config/fortify.php`), so anyone can create an account at `/register`.
-- **Portal sign-in doesn't require a staff role**, so mobile app users can sign in to the portal and see the Overview pages.
 - The Dashboard runs ~75 queries per load; caching its numbers would make it much faster.
-- The in-app OTP push notification (`OTP_IN_APP_ENABLED`) shows a fixed code (`123456`) instead of the real one; email and SMS OTPs are correct (`UserController`, registration).
 - `config/recaptcha.php` and the `RECAPTCHA_*` variables are leftovers; the reCAPTCHA package isn't installed.

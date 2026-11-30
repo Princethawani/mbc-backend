@@ -1,6 +1,6 @@
 {{--
     Confirm-then-delete for any `.js-delete` button.
-    Button attributes: data-url (required), data-method (GET|DELETE, default GET), data-name (shown in the prompt).
+    Button attributes: data-url (required), data-method (default DELETE), data-name (shown in the prompt).
     Expects SweetAlert2 and jQuery to be loaded.
 --}}
 <script>
@@ -21,7 +21,7 @@
                 allowOutsideClick: () => !Swal.isLoading(),
                 preConfirm: () => $.ajax({
                     url: button.data('url'),
-                    type: button.data('method') || 'GET',
+                    type: button.data('method') || 'DELETE',
                     headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
                 }).catch(xhr => {
                     Swal.showValidationMessage((xhr.responseJSON && xhr.responseJSON.error) || 'Could not delete. Please try again.');

@@ -191,7 +191,8 @@
                         // Perform deletion logic
                         $.ajax({
                             url: '{{ url('/') }}/sub-categories/' + subcategoryId +'/delete',
-                            type: 'GET',
+                            type: 'DELETE',
+                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             success: function(response) {
                                 // Show success message
                                 Swal.fire({
@@ -232,7 +233,8 @@
                         // Perform deletion logic
                         $.ajax({
                             url: '{{ url('/') }}/seasons/' + seasonId +'/delete',
-                            type: 'GET',
+                            type: 'DELETE',
+                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             success: function(response) {
                                 // Show success message
                                 Swal.fire({

@@ -147,7 +147,8 @@
                         // Perform deletion logic
                         $.ajax({
                             url: '{{ url('/') }}/tvStreamPrograms/' + programId +'/delete',
-                            type: 'GET',
+                            type: 'DELETE',
+                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             success: function(response) {
                                 // Show success message
                                 Swal.fire({

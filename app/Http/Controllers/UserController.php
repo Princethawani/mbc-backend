@@ -41,6 +41,23 @@ class UserController extends Controller
      */
     
 
+    /**
+     * Response telling the app to show the OTP screen. The code itself is NOT included:
+     * it is only delivered by SMS / email / push, otherwise anyone could verify (or reset the
+     * password of) an account they don't own. For local development only, it can be returned
+     * by setting APP_ENV=local and OTP_RETURN_IN_RESPONSE=true.
+     */
+    private function otpPageData($otp): array
+    {
+        $data = ['next_page' => 'otp-page', 'autofill' => false];
+        if (app()->environment('local') && filter_var(env('OTP_RETURN_IN_RESPONSE', false), FILTER_VALIDATE_BOOLEAN)) {
+            $data['otp'] = (string) $otp;
+            $data['autofill'] = true;
+        }
+
+        return $data;
+    }
+
     public function registerAPI(Request $request) {
         $validationRules = [
 //            'token'  => 'required|string',
@@ -188,7 +205,7 @@ class UserController extends Controller
                     try {
                         Helper::PushFirebaseNotification(
                             FIREBASE_SERVER_KEY, [$firebase_token],
-                            "MBC OTP Code", "MBC: {$otpCode} for  {$username}. Don't tap here.",
+                            "MBC OTP Code", "MBC: {$otp} for  {$username}. Don't tap here.",
                             $jsonNotification, "default" #sound
                         );
                     }
@@ -226,7 +243,7 @@ class UserController extends Controller
             return Helper::APIResponse(0, "{$exception->getMessage()}",HTTP_FAILED);
         }
 
-        $data = ['next_page'=>'otp-page', "otp"=> $otpCode, "autofill"=>true];
+        $data = $this->otpPageData($otpCode);
         return Helper::APIResponse(1, "Enter the OTP code sent to {$username}.", HTTP_SUCCESS, $data);
     }
 
@@ -966,7 +983,7 @@ public function verifyOneTimePassword(Request $request) {
             DB::commit();
 
             // Return success response with OTP details
-            $data = ['next_page' => 'otp-page', 'otp' => $otp, 'autofill' => true];
+            $data = $this->otpPageData($otp);
             return Helper::APIResponse(1, "Enter the OTP code sent to {$username}.", HTTP_SUCCESS, $data);
         } catch (Exception $exception) {
             // Rollback in case of any error
@@ -1061,7 +1078,7 @@ public function verifyOneTimePassword(Request $request) {
             DB::commit();
 
             // Return success response with OTP details
-            $data = ['next_page' => 'otp-page', 'otp' => $otp, 'autofill' => true];
+            $data = $this->otpPageData($otp);
             return Helper::APIResponse(1, "Enter the OTP code sent to {$username}.", HTTP_SUCCESS, $data);
         } catch (Exception $exception) {
             // Rollback in case of any error

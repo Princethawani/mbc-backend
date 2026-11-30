@@ -139,7 +139,8 @@
                         // Perform deletion logic
                         $.ajax({
                             url: '{{ url('/') }}/poll-options/' + optionId +'/delete',
-                            type: 'GET',
+                            type: 'DELETE',
+                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             success: function(response) {
                                 // Show success message
                                 Swal.fire({
