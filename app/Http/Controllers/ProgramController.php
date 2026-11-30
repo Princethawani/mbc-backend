@@ -13,12 +13,33 @@ use App\Models\Season;
 class ProgramController extends Controller
 {
 
-    public function index() {
-        $programs = program::with('category','viewers')->orderBy('created_at', 'desc')->paginate(6);
-        $programs->loadCount(['viewers as viewer_count' => function ($query) {
-            $query->select(DB::raw('count(distinct userId)'));
-        }]);
-        return view("programs.index", compact('programs'));
+    public function index(Request $request) {
+        $search = trim((string) $request->query('q', ''));
+        $categoryId = $request->query('category');
+
+        $programs = program::with('category')
+            ->withCount(['viewers as viewer_count' => function ($query) {
+                $query->select(DB::raw('count(distinct userId)'));
+            }])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'LIKE', "%{$search}%")
+                        ->orWhere('description', 'LIKE', "%{$search}%");
+                });
+            })
+            ->when($categoryId, fn ($query) => $query->where('categoryId', $categoryId))
+            ->orderBy('created_at', 'desc')
+            ->paginate(12)
+            ->withQueryString();
+
+        $categories = Category::orderBy('name')->get(['id', 'name']);
+        $stats = [
+            'programs'   => program::count(),
+            'categories' => $categories->count(),
+            'viewers'    => DB::table('vod_viewers')->distinct()->count('userId'),
+        ];
+
+        return view("programs.index", compact('programs', 'categories', 'stats', 'search', 'categoryId'));
     }
     public function create2() {
         $categories = Category::all();
@@ -210,19 +231,8 @@ public function store(Request $request)
     }
     public function search(Request $request)
     {
-        $searchText = $request->input('searchText');
-
-        // Perform the search query
-        $searchResults =  program::with('category','viewers')->where(function ($query) use ($searchText) {
-            $query->where('title', 'LIKE', '%' . $searchText . '%')
-                ->orWhere('description', 'LIKE', '%' . $searchText . '%');
-        })->paginate(6);
-        $searchResults->loadCount(['viewers as viewer_count' => function ($query) {
-            $query->select(DB::raw('count(distinct userId)'));
-        }]);
-
-        // Return the search results back to the view
-        return redirect()->back()->with('searchResults', $searchResults);
+        // Search now lives on the index as ?q= so results can be paginated and bookmarked.
+        return redirect()->route('programs', ['q' => $request->input('searchText')]);
     }
 	public function destroy($id)
 {

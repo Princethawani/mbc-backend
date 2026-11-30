@@ -3,194 +3,102 @@
 @section('title', env('APP_NAME').": Categories")
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
-
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
     <style>
-        .card {
-            width: 333px; /* Set the desired width of the card */
-            height: 300px; /* Set the desired height of the card */
-        }
-        .row-content {
-            padding-bottom: 20px; /* Add bottom padding to the row */
-        }
-
-        .card-img-top {
-            object-fit: cover; /* Ensure the image fills the available space */
-            height: 200px; /* Set the desired height of the image */
-        }
-        .p-message{
-            font-size: 18px; /* Adjust the font size as desired */
-            color: #555; /* Set the desired text color */
-        }
+        .category-card { border-radius: 15px; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+        .category-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1.25rem rgba(0,0,0,.08) !important; }
+        .category-thumb { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; background: #f2f2f4; }
+        .category-thumb-placeholder { aspect-ratio: 16 / 9; background: linear-gradient(135deg, #941e25, #5c1217); }
     </style>
 @endsection
 
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
-@endsection
-
 @section('content')
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Categories</h4>
+                <p class="text-muted mb-0">Group on-demand programs into categories, subcategories and seasons.</p>
+            </div>
+            <a href="{{ route('upload-category') }}" class="btn btn-primary"><i class="bx bx-plus me-1"></i>Add category</a>
+        </div>
 
-    <div class="content-wrapper" style=" margin-top: -30px; margin-bottom: 10px;">
-        <div>
-            <div class="row g-3 mb-1">
-                <div class="col-sm-6 col-xl-6">
-                    <form id="program-search-form" class="form-inline col-12" method="POST" action="{{ route('search-category') }}">
-                        @csrf
-                        @method('POST')
-                        <div class="input-group">
-                            <input type="text" name="searchText" class="form-control " id="search-input" placeholder="Search program category" aria-label="Search">
-                            <div class="input-group-append">
-                                <button type="submit" class="btn btn-success">Submit</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
+        @include('partials.flash-alerts')
 
-                <div class="col-sm-6 col-xl-6">
-                    <div class="col-10 d-flex justify-content-end">
-                        <a href="{{ route('upload-category') }}" class="btn" style="background-color: #02964D; color: white;">Add Category</a>
-                    </div>
-                </div>
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6">
+                @include('partials.stat-card', ['label' => 'Categories', 'icon' => 'bx-category', 'value' => number_format($stats['categories'])])
+            </div>
+            <div class="col-sm-6">
+                @include('partials.stat-card', ['label' => 'Subcategories', 'icon' => 'bx-folder', 'value' => number_format($stats['subcategories'])])
             </div>
         </div>
-    </div>
 
-    @if(session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger">
-            {{ session('error') }}
-        </div>
-    @endif
+        @include('partials.index-search', [
+            'action' => route('categories'), 'search' => $search, 'placeholder' => 'Search categories…',
+            'paginator' => $categories, 'noun' => 'category',
+        ])
 
-    <div class="row">
-        @if (session()->has('searchResults'))
-            @php
-                $searchResults = session()->get('searchResults');
-            @endphp
-            @forelse($searchResults as $category)
-                <div class="col-md-4 mb-4">
-                    <div class="card h-100">
-                        <img src="{{ $category->thumbnailUrl }}" class="card-img-top" alt="program Image">
-                            <p class="card-text">{{ $category->name }}</p>
-                            <hr/>
-                            <div class="row">
-
-                                <div class="col-md-6">
-                                    <a href="{{route('edit-category',['id'=>$category->id])}}" type="button" class="btn btn-sm btn-icon item-edit editButton"><i class="bx bxs-edit"></i></a>
-                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$category->id}}"><i class="bx bxs-trash text-danger"></i></button>
+        <div class="row g-4">
+            @forelse($categories as $category)
+                <div class="col-sm-6 col-lg-4 col-xxl-3">
+                    <div class="card category-card border-0 shadow-sm h-100">
+                        <a href="{{ route('show-category', ['id' => $category->id]) }}" aria-label="Open {{ $category->name }}">
+                            @if($category->thumbnailUrl)
+                                <img src="{{ $category->thumbnailUrl }}" class="category-thumb" alt="" loading="lazy">
+                            @else
+                                <div class="category-thumb-placeholder d-flex align-items-center justify-content-center">
+                                    <i class="bx bx-category text-white" style="font-size: 3rem; opacity: .6;"></i>
                                 </div>
-
-                                <div class="col-md-6 ">
-                                    <div class="d-flex align-middle justify-content-between ml-b">
-                                        <a href="{{ route('show-category', ['id' => $category->id]) }}" type="button" class="btn btn-sm btn-icon item-show showButton"><i class="fa-solid fa-eye"></i></a>
-                                    </div>
-                                </div>
-                            </div>
-                    </div>
-                </div>
-
-            @empty
-                <div class="col-md-12">
-                    <div class="card">
+                            @endif
+                        </a>
                         <div class="card-body">
-                            <h5 class="card-title">Sorry, there are no results matching your search.</h5>
+                            <h5 class="card-title text-truncate mb-2">
+                                <a href="{{ route('show-category', ['id' => $category->id]) }}" class="text-body">{{ $category->name }}</a>
+                            </h5>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-label-primary">
+                                    <i class="bx bx-video me-1"></i>{{ number_format($category->programs_count) }} {{ \Illuminate\Support\Str::plural('program', $category->programs_count) }}
+                                </span>
+                                <span class="badge bg-label-secondary">
+                                    <i class="bx bx-folder me-1"></i>{{ number_format($category->subcategories_count) }} {{ \Illuminate\Support\Str::plural('subcategory', $category->subcategories_count) }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-top d-flex justify-content-between align-items-center">
+                            <a href="{{ route('show-category', ['id' => $category->id]) }}" class="btn btn-sm btn-outline-primary">Manage</a>
+                            <div class="d-flex gap-1">
+                                <a href="{{ route('edit-category', ['id' => $category->id]) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit"><i class="bx bx-edit"></i></a>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-danger js-delete" title="Delete" aria-label="Delete"
+                                        data-url="{{ route('categories.destroy', $category->id) }}" data-method="DELETE" data-name="“{{ $category->name }}”">
+                                    <i class="bx bx-trash"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-
+            @empty
+                @include('partials.empty-state', [
+                    'icon' => 'bx-category',
+                    'message' => $search !== '' ? 'No categories match “' . $search . '”.' : 'No categories yet. Add one to start organising programs.',
+                    'clearUrl' => $search !== '' ? route('categories') : null,
+                ])
             @endforelse
-        <!-- Display pagination links -->
-            <div class="d-flex justify-content-center mt-4">
-                {{ $searchResults->links() }}
-            </div>
-        @else
-            @foreach($categories as $category)
-                <div class="col-md-4 mb-4">
-                    <div class="card h-100">
-                        <img src="{{ $category->thumbnailUrl }}" class="card-img-top" alt="program Image">
-                            <p class="card-text">{{ $category->name }}</p>
-                            <hr/>
-                            <div class="row">
+        </div>
 
-                                <div class="col-md-6">
-                                    <a href="{{route('edit-category',['id'=>$category->id])}}" type="button" class="btn btn-sm btn-icon item-edit editButton"><i class="bx bxs-edit"></i></a>
-                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$category->id}}"><i class="bx bxs-trash text-danger"></i></button>
-                                    <a href="{{ route('show-category', ['id' => $category->id]) }}" type="button" class="btn btn-lg btn-icon item-show showButton"><i class="fa-solid fa-eye"></i></a>
-
-                                </div>
-                            </div>
-                    </div>
-                </div>
-            @endforeach
-            <!-- Display pagination links -->
-                <div class="d-flex justify-content-center mt-4">
-                    {{ $categories->links() }}
-                </div>
-        @endif
+        <div class="d-flex justify-content-center mt-4">
+            {{ $categories->links() }}
+        </div>
     </div>
 @endsection
-
 
 @section('vendors-js')
-    {{-- add javascript resource links used in current page--}}
-     <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
-
+    <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endsection
 
 @section('page-js')
-    {{-- add javascript resource links and script tag for thes current page--}}
-    <script src="{{asset('')}}cms/js/dashboards-ecommerce.js"></script>
-    {{--    <script src="{{asset('')}}cms/js/ui-cards-analytics.js"></script>--}}
-    <script>
-$(document).ready(function() {
-    $('.deleteButton').on('click', function() {
-        var categoryId = $(this).data('id');
-
-        Swal.fire({
-            title: 'Are you sure?',
-            text: 'You are about to delete the category.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'Yes, delete it!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.ajax({
-                    url: '/categories/' + categoryId, // Adjust as needed
-                    type: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}' // pass CSRF token here
-                    },
-                    success: function(response) {
-                        Swal.fire('Deleted!', response.message, 'success');
-                        location.reload();
-                    },
-                    error: function(xhr) {
-                        Swal.fire('Error!', xhr.responseJSON?.error || 'An error occurred.', 'error');
-                    }
-                });
-            }
-        });
-    });
-});
-
-    </script>
-
-    <script>
-
-    </script>
+    @include('partials.delete-confirm-script')
 @endsection
-

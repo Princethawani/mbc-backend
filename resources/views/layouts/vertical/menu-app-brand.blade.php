@@ -1,31 +1,21 @@
 <style>
-    .logo-container {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        margin-left: 20px;
-        margin-top: 20px;
-        margin-bottom: 20px;
-        border-radius: 50%;
-        padding: 20px;
-        background-color: #941E25;
+    #layout-menu .mbc-brand {
+        height: auto; padding: 1.25rem 1rem 1rem; justify-content: center; position: relative;
     }
-    .bg-2 {
-        background-color: #474e5d; /* Dark Blue */
-        color: #474e5d;
-        border-color: #474e5d;
-        margin-top: -10px;
+    #layout-menu .mbc-brand .app-brand-link {
+        display: flex; align-items: center; justify-content: center; width: 100%;
+        background: #fff; border-radius: .85rem; padding: .6rem 1rem;
+        box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .18);
     }
+    #layout-menu .mbc-brand img { height: 44px; width: auto; max-width: 100%; object-fit: contain; }
+    #layout-menu .mbc-brand .layout-menu-toggle { color: #fff; position: absolute; right: .5rem; top: .5rem; }
 </style>
-<div class="app-brand demo bg-2 ">
-    <a href="{{url('')}}" class="app-brand-link">
-        <span class="app-brand-logo demo">
-            <div class="rounded-circle logo-container">
-                <img src="{{asset('images/MBC_LOGO.png')}}" style="height: 60px; width: 110px; margin-top: 5px;" alt="logo">
-            </div>
-        </span>
+<div class="app-brand mbc-brand">
+    <a href="{{ route('dashboard') }}" class="app-brand-link" aria-label="MBC App CMS dashboard">
+        <img src="{{ asset('images/MBC_LOGO_COLOR.png') }}" alt="MBC — inspiring the nation">
+    </a>
+    {{-- Close button for the slide-in menu on small screens --}}
+    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large d-block d-xl-none" aria-label="Close menu">
+        <i class="bx bx-x bx-sm"></i>
     </a>
 </div>
-

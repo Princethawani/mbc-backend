@@ -5,14 +5,15 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\advertisement;
 use Illuminate\Support\Facades\Response;
+use App\Http\Controllers\Concerns\ListsScheduledAdverts;
 
 class AdvertisementController extends Controller
 {
-    //
-    public function index() {
+    use ListsScheduledAdverts;
 
-        $advertisements = Advertisement::orderBy('created_at', 'desc')->paginate(6);
-        return view("advertisements.index", compact('advertisements'));
+    //
+    public function index(Request $request) {
+        return view("advertisements.index", $this->scheduledAdvertListing(advertisement::class, $request));
     }
     public function create() {
         return view("advertisements.create");
@@ -124,15 +125,8 @@ class AdvertisementController extends Controller
     }
     public function search(Request $request)
     {
-        $searchText = $request->input('searchText');
-
-        // Perform the search query
-        $searchResults = advertisement::where(function ($query) use ($searchText) {
-            $query->where('title', 'LIKE', '%' . $searchText . '%');
-        })->paginate(6);
-
-        // Return the search results back to the view
-        return redirect()->back()->with('searchResults', $searchResults);
+        // Search now lives on the index as ?q= so results can be paginated and bookmarked.
+        return redirect()->route('advertisements', ['q' => $request->input('searchText')]);
     }
 
 }

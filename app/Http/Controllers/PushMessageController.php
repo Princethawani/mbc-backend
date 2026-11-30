@@ -15,8 +15,9 @@ class PushMessageController extends Controller
     
 
     public  function  index() {
-        $messages = PushMessage::all();
-        return view('push-messages.index', compact('messages'));
+        $messages = PushMessage::orderBy('created_at', 'desc')->get();
+        $channelCounts = $messages->countBy(fn ($m) => strtolower((string) $m->channel));
+        return view('push-messages.index', compact('messages', 'channelCounts'));
     }
     public function create() {
         return view("push-messages.create");
@@ -102,12 +103,7 @@ class PushMessageController extends Controller
     /** POST /search-push-message (dashboard search box) */
     public function search(Request $request)
     {
-        $searchText = (string) $request->input('searchText');
-
-        $searchResults = PushMessage::where('message', 'LIKE', '%' . $searchText . '%')
-            ->orWhere('channel', 'LIKE', '%' . $searchText . '%')
-            ->paginate(6);
-
-        return redirect()->back()->with('searchResults', $searchResults);
+        // The index table searches client-side; keep this endpoint as a redirect for old links/forms.
+        return redirect()->route('push-messages');
     }
 }

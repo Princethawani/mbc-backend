@@ -1,145 +1,136 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": push-messages")
+@section('title', env('APP_NAME').": Push Messages")
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/typeahead-js/typeahead.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables.bootstrap5.css">
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css">
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/flatpickr/flatpickr.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
-@endsection
-
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
+    <style>
+        #messagesTable td { vertical-align: middle; }
+        #messagesTable .message-text { white-space: normal; word-break: break-word; max-width: 560px; }
+    </style>
 @endsection
 
 @section('content')
-    <div class="content-wrapper" style="margin-top: -25px;">
-        <div>
-            <div class="card">
-                <div class=" row g-5 ">
-                    <div class="col-sm-6 co-md-6">
-                        <h5 class="card-header">Available push messages</h5>
-                    </div>
-                    <div class="col-sm-6 col-md-6 pt-3" align="right">
-                        <a href="{{route('add-push-message')}}" class="btn" style="background-color: #02964D; color: white;">Create push message</a>
-                    </div>
+    @php
+        $channelMeta = [
+            'app'   => ['bx-mobile-alt', 'bg-label-primary', 'In-app'],
+            'sms'   => ['bx-message-rounded', 'bg-label-success', 'SMS'],
+            'email' => ['bx-envelope', 'bg-label-info', 'Email'],
+        ];
+    @endphp
+
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Push Messages</h4>
+                <p class="text-muted mb-0">Notifications sent to users by app, SMS or email.</p>
+            </div>
+            <a href="{{ route('add-push-message') }}" class="btn btn-primary"><i class="bx bx-send me-1"></i>New message</a>
+        </div>
+
+        @include('partials.flash-alerts')
+
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', ['label' => 'All messages', 'icon' => 'bx-bell', 'value' => number_format($messages->count())])
+            </div>
+            @foreach($channelMeta as $key => [$icon, , $label])
+                <div class="col-sm-6 col-xl-3">
+                    @include('partials.stat-card', ['label' => $label, 'icon' => $icon, 'tone' => 'secondary', 'value' => number_format($channelCounts[$key] ?? 0)])
                 </div>
-                <div class="card-datatable text-nowrap">
-                    <div id="DataTables_Table_0_wrapper" class="dataTables_wrapper dt-bootstrap5 no-footer">
-                        <div class="table-responsive">
-                            <table class="datatables table table-bordered dataTable no-footer" id="DataTables_Table_0" aria-describedby="DataTables_Table_0_info" style="width: 1039px;">
-                                <thead>
-                                <tr>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 200px;" aria-label="message: activate to sort column ascending">message</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 80px;" aria-label="channel: activate to sort column ascending">channel</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 50px;" aria-label="actions: activate to sort column ascending">actions</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @foreach($messages as $message)
-                                    <tr>
-                                        <td style="white-space: normal; word-break: break-word;">{{$message->message}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$message->channel}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">
-                                            <button type="button" class="btn btn-sm btn-icon item-edit editButton" data-id="{{$message->id}}"><i class="bx bxs-edit"></i></button>
-                                            <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$message->id}}"><i class="bx bxs-trash text-danger"></i></button>
-                                        </td>
-                                    </tr>
-                                    @endforeach
-                                    </tbody>
-                            </table>
-                        </div>
-                    </div>
+            @endforeach
+        </div>
+
+        <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <h5 class="mb-0">Messages</h5>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Filter by channel" id="channelFilter">
+                    <button type="button" class="btn btn-outline-secondary active" data-channel="">All</button>
+                    @foreach($channelMeta as $key => [, , $label])
+                        <button type="button" class="btn btn-outline-secondary" data-channel="{{ $key }}">{{ $label }}</button>
+                    @endforeach
                 </div>
+            </div>
+            <div class="card-datatable table-responsive">
+                <table class="table table-hover border-top mb-0" id="messagesTable">
+                    <thead>
+                    <tr>
+                        <th>Message</th>
+                        <th>Channel</th>
+                        <th>Created</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($messages as $message)
+                        @php
+                            $channel = strtolower((string) $message->channel);
+                            [$icon, $badgeClass, $label] = $channelMeta[$channel] ?? ['bx-bell', 'bg-label-secondary', ucfirst($channel ?: 'Unknown')];
+                            $length = mb_strlen((string) $message->message);
+                        @endphp
+                        <tr>
+                            <td class="message-text">
+                                {{ $message->message }}
+                                <small class="d-block text-muted mt-1">{{ $length }}/320 characters</small>
+                            </td>
+                            <td data-search="{{ $channel }}">
+                                <span class="badge {{ $badgeClass }}"><i class="bx {{ $icon }} me-1"></i>{{ $label }}</span>
+                            </td>
+                            <td data-order="{{ optional(\App\Helpers\Helper::ToCarbon($message->created_at))->timestamp ?? 0 }}" class="text-nowrap">
+                                {{ \App\Helpers\Helper::DisplayDate($message->created_at, 'd M Y, H:i') }}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="{{ route('edit-push-message', ['id' => $message->id]) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit"><i class="bx bx-edit"></i></a>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-danger js-delete" title="Delete" aria-label="Delete"
+                                        data-url="{{ route('delete-push-message', ['id' => $message->id]) }}" data-name="this message">
+                                    <i class="bx bx-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
-
 @endsection
 
-
 @section('vendors-js')
-    {{-- add js scripts used in current page--}}
-    <script src="{{ asset('') }}cms/vendor/libs/apexcharts/apexcharts.min.js"></script>
-    <script src="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
     <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endsection
 
 @section('page-js')
+    @include('partials.delete-confirm-script')
     <script>
-
-
-    </script>
-
-    <script>
-        $(function() {
-// Initialize DataTables plugin
-            var table = $('#DataTables_Table_0').DataTable({
+        $(function () {
+            const table = $('#messagesTable').DataTable({
+                order: [[2, 'desc']],
+                pageLength: 25,
+                columnDefs: [{ targets: 3, orderable: false, searchable: false }],
+                language: {
+                    search: '',
+                    searchPlaceholder: 'Search messages…',
+                    emptyTable: 'No push messages yet.',
+                    zeroRecords: 'No messages match your filters.'
+                }
             });
 
-            $('#DataTables_Table_0').on('click', '.editButton', function() {
-                var messageId = $(this).data('id');
-
-// Redirect or perform other actions for editing
-                window.location.href = '{{ url('/') }}/push-messages/' + messageId +'/edit';
-            });
-// Delete button click event
-            $('.deleteButton').on('click', function() {
-
-                var messageId = $(this).data('id');
-                // Show confirmation dialog
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the message.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: '{{ url('/') }}/push-messages/' + messageId +'/delete',
-                            type: 'GET',
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
-                    }
-                });
+            $('#channelFilter').on('click', 'button', function () {
+                $('#channelFilter button').removeClass('active');
+                $(this).addClass('active');
+                const channel = $(this).data('channel');
+                table.column(1).search(channel ? '^' + channel + '$' : '', true, false).draw();
             });
         });
-
     </script>
 @endsection
-

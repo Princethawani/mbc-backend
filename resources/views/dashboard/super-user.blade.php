@@ -1,118 +1,172 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').' | Create User')
+@section('title', env('APP_NAME').": Staff Accounts")
+
+@section('page-css')
+    <style>
+        .staff-avatar {
+            width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #941e25; color: #fff; font-weight: 600; font-size: .85rem;
+        }
+        #staffTable td { vertical-align: middle; }
+    </style>
+@endsection
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
+    @php
+        $roleCounts = $staff->flatMap(fn ($u) => $u->roles->pluck('name'))->countBy();
+    @endphp
 
-    <div class="row">
-        <div class="col-xl-8 col-lg-10 col-md-12 mx-auto">
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Staff accounts</h4>
+                <p class="text-muted mb-0">Portal users and the role that controls what they can manage.</p>
+            </div>
+            <a href="{{ route('user_index') }}" class="btn btn-outline-secondary"><i class="bx bx-group me-1"></i>All app users</a>
+        </div>
 
-            <div class="card">
-                <div class="card-body">
+        @include('partials.flash-alerts')
 
-                    {{-- SUCCESS / ERROR --}}
-                    @if(session('success'))
-                        <div class="alert alert-success">{{ session('success') }}</div>
-                    @endif
-
-                    @if($errors->any())
-                        <div class="alert alert-danger">
-                            Please fix the errors below.
+        <div class="row g-4">
+            {{-- Staff list --}}
+            <div class="col-xl-7">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 15px;">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <h5 class="mb-0">Staff <span class="text-muted fw-normal">({{ $staff->count() }})</span></h5>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach($roleCounts as $roleName => $count)
+                                <span class="badge bg-label-secondary">{{ $roleName }} · {{ $count }}</span>
+                            @endforeach
                         </div>
-                    @endif
-
-                    <form method="POST" action="{{ route('super-user.create') }}">
-                        @csrf
-
-                        <div class="row g-3">
-
-                            <div class="col-md-6">
-                                <label class="form-label">Full Name</label>
-                                <input type="text" name="name"
-                                       class="form-control @error('name') is-invalid @enderror"
-                                       value="{{ old('name') }}" required>
-                                @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Email</label>
-                                <input type="email" name="email"
-                                       class="form-control @error('email') is-invalid @enderror"
-                                       value="{{ old('email') }}" required>
-                                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Phone Number</label>
-                                <input type="text" name="phone"
-                                       class="form-control @error('phone') is-invalid @enderror"
-                                       value="{{ old('phone') }}" required>
-                                @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Gender</label>
-                                <select name="gender"
-                                        class="form-select @error('gender') is-invalid @enderror" required>
-                                    <option value="">Select Gender</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                                @error('gender')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <!-- ROLE -->
-                            <div class="col-md-6">
-                                <label class="form-label">Role</label>
-                                <select name="role"
-                                        class="form-select @error('role') is-invalid @enderror" required>
-                                    <option value="">Select Role</option>
-			            <option value="Super Admin">Super Admin</option>
-                                    <option value="Commercial Department">Commercial department</option>
-                                    <option value="Newsroom">Newsroom</option>
-                                    <option value="Production">Production</option>
-                                </select>
-                                @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Date of Birth</label>
-                                <input type="date" name="dob"
-                                       class="form-control @error('dob') is-invalid @enderror"
-                                       value="{{ old('dob') }}" required>
-                                @error('dob')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Password</label>
-                                <input type="password" name="password"
-                                       class="form-control @error('password') is-invalid @enderror" required>
-                                @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Confirm Password</label>
-                                <input type="password" name="password_confirmation"
-                                       class="form-control" required>
-                            </div>
-
-                        </div>
-
-                        <div class="mt-4 d-flex justify-content-end">
-                            <button type="submit" class="btn btn-success">
-                                Create User
-                            </button>
-                        </div>
-
-                    </form>
-
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="staffTable">
+                            <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Phone</th>
+                                <th>Added</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @forelse($staff as $member)
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="staff-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(trim((string) $member->name) ?: '?', 0, 1)) }}</span>
+                                            <div class="min-w-0">
+                                                <div class="fw-semibold text-truncate">{{ $member->name }}</div>
+                                                <small class="text-muted text-truncate d-block">{{ $member->email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @foreach($member->roles as $role)
+                                            <span class="badge bg-label-primary">{{ $role->name }}</span>
+                                        @endforeach
+                                    </td>
+                                    <td class="text-nowrap">{{ $member->phone ?: '—' }}</td>
+                                    <td class="text-nowrap">{{ \App\Helpers\Helper::DisplayDate($member->created_at) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-5">No staff accounts yet. Create one with the form.</td>
+                                </tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
+            {{-- Create form --}}
+            <div class="col-xl-5">
+                <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+                    <div class="card-header">
+                        <h5 class="mb-1">Add a staff member</h5>
+                        <small class="text-muted">They can sign in to this portal straight away.</small>
+                    </div>
+                    <div class="card-body">
+                        @if($errors->any())
+                            <div class="alert alert-danger py-2">Please fix the highlighted fields.</div>
+                        @endif
+
+                        <form method="POST" action="{{ route('super-user.create') }}" novalidate>
+                            @csrf
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="name">Full name</label>
+                                    <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required autocomplete="name">
+                                    @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">Email</label>
+                                    <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required autocomplete="email">
+                                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Phone</label>
+                                    <input type="tel" id="phone" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" required autocomplete="tel">
+                                    @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="role">Role</label>
+                                    <select id="role" name="role" class="form-select @error('role') is-invalid @enderror" required>
+                                        <option value="">Select role</option>
+                                        @foreach($roles as $roleName)
+                                            <option value="{{ $roleName }}" {{ old('role') === $roleName ? 'selected' : '' }}>{{ $roleName }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    @if($roles->isEmpty())
+                                        <small class="text-danger">No roles exist yet. Seed roles before adding staff.</small>
+                                    @endif
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="gender">Gender</label>
+                                    <select id="gender" name="gender" class="form-select @error('gender') is-invalid @enderror" required>
+                                        <option value="">Select gender</option>
+                                        @foreach(['Male', 'Female', 'Other'] as $g)
+                                            <option value="{{ $g }}" {{ old('gender') === $g ? 'selected' : '' }}>{{ $g }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('gender')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="dob">Date of birth</label>
+                                    <input type="date" id="dob" name="dob" class="form-control @error('dob') is-invalid @enderror" value="{{ old('dob') }}" max="{{ now()->toDateString() }}" required>
+                                    @error('dob')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-md-6"></div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="password">Password</label>
+                                    <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="6" autocomplete="new-password">
+                                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@else<small class="text-muted">At least 6 characters.</small>@enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label" for="password_confirmation">Confirm password</label>
+                                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" required autocomplete="new-password">
+                                </div>
+                            </div>
+
+                            <div class="mt-4 d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary"><i class="bx bx-user-plus me-1"></i>Create staff account</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
-</div>
 @endsection

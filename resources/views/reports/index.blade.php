@@ -1,421 +1,169 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": ReportsController")
-
-@section('vendor-css')
-    {{-- add css links used in current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/apex-charts/apex-charts.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
-
-@endsection
+@section('title', env('APP_NAME').": Reports")
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
-@endsection
-
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
+    <style>
+        .report-card { border-radius: 15px; }
+        .report-icon {
+            width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #941e25; color: #fff; font-size: 1.4rem;
+        }
+    </style>
 @endsection
 
 @section('content')
-    <div class="content-wrapper" style="margin-top: -40px;">
-        <div>
-            <h4 class="fw-bold py-3 mb-2">
-                <span class="text-muted fw-light"></span>
-                Reports
-            </h4>
-            <div class="row">
+    @php
+        // Every date-ranged report is capped at 31 days by its controller.
+        $reports = [
+            ['id' => 'streams', 'route' => 'generate-streams-report', 'icon' => 'bx-broadcast',
+             'title' => 'Live broadcasting', 'desc' => 'Live stream activity over a date range.', 'dates' => true, 'country' => true],
+            ['id' => 'news', 'route' => 'generate-news-report', 'icon' => 'bx-news',
+             'title' => 'News feed', 'desc' => 'News feed activity over a date range.', 'dates' => true, 'country' => true],
+            ['id' => 'vod', 'route' => 'generate-vod-report', 'icon' => 'bx-movie-play',
+             'title' => 'Video on demand', 'desc' => 'On-demand viewing over a date range.', 'dates' => true, 'country' => true],
+            ['id' => 'times', 'route' => 'generate-times-report', 'icon' => 'bx-time-five',
+             'title' => 'Time vs views', 'desc' => 'Views broken down by time of day.', 'dates' => false, 'country' => true],
+            ['id' => 'mostViewed', 'route' => 'generate-mostViewedPrograms-report', 'icon' => 'bx-trending-up',
+             'title' => 'Most streamed programs', 'desc' => 'Top live TV programs ranked by streams.', 'dates' => false, 'country' => false, 'entries' => true],
+        ];
+    @endphp
 
-                <div class="col-md-4">
-                    <div class="card h-100">
-                        <h5 class="card-header">Live Broadcasting Report</h5>
-                        <div class="card-body">
-                            <div>
-                                <form id="streamsReportForm" class="row g-2" action="{{ route('generate-streams-report') }}" method="POST">
-                                    @csrf
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="fromDate">FROM:</label>
-                                        <input type="date" id="streamsFromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="toDate">TO:</label>
-                                        <input type="date" id="streamsToDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />
-                                    </div><br>
-{{--                                    <label class="form-label" for="year">Type:</label>--}}
-{{--                                    <select class="form-control" id="streamType" name="streamType" required>--}}
-{{--                                        <option value="all">all Channels</option>--}}
-{{--                                        <option value="tv">live Tv</option>--}}
-{{--                                        <option value="radio">live Radio</option>--}}
-{{--                                    </select>--}}
-                                    <label class="form-label" for="country">Select Country:</label>
-                                    <select class="form-control" id="country" name="country" required>
-                                        <option value="all" selected>all countries</option>
-                                        @foreach( $countries as $country)
-                                            <option value="{{$country->country}}">{{$country->country}}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="col-12 m-4">
-                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card h-100 ">
-                        <h5 class="card-header">News Feed Report</h5>
-                        <div class="card-body">
-                            <div>
-                                <form id="newsReportForm" class="row g-2" action="{{ route('generate-news-report') }}" method="POST">
-                                    @csrf
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="fromDate">FROM:</label>
-                                        <input type="date" id="newsFromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="toDate">TO:</label>
-                                        <input type="date" id="newsToDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />
-                                    </div><br>
-
-                                    <label class="form-label" for="country">Select Country:</label>
-                                    <select class="form-control" id="country" name="country" required>
-                                        <option value="all" selected>all countries</option>
-                                        @foreach( $countries as $country)
-                                            <option value="{{$country->country}}">{{$country->country}}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="col-12 m-4">
-                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Video on demand Report --}}
-                <div class="col-md-4">
-                    <div class="card h-100">
-                        <h5 class="card-header">Video on demand Report</h5>
-                        <div class="card-body">
-                            <div>
-                                <form id="vodReportForm" class="row g-2" action="{{ route('generate-vod-report') }}" method="POST">
-                                    @csrf
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="fromDate">FROM:</label>
-                                        <input type="date" id="vodFromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label" for="toDate">TO:</label>
-                                        <input type="date" id="vodToDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />
-                                    </div>
-                                    <label class="form-label" for="country">Select Country:</label>
-                                    <select class="form-control" id="country" name="country" required>
-                                        <option value="all" selected>all countries</option>
-                                        @foreach( $countries as $country)
-                                            <option value="{{$country->country}}">{{$country->country}}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="col-12 m-4">
-                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{--                <div class="col-md-4">--}}
-{{--                    <div class="card h-100">--}}
-{{--                        <h5 class="card-header">Subscribers Report</h5>--}}
-{{--                        <div class="card-body">--}}
-{{--                            <div>--}}
-{{--                                <form id="subscribersReportForm" class="row g-2" action="{{ route('generate-subscribers-report') }}" method="POST">--}}
-{{--                                    @csrf--}}
-{{--                                    <div class="col-md-6">--}}
-{{--                                        <label class="form-label" for="fromDate">FROM:</label>--}}
-{{--                                        <input type="date" id="subscribersFromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />--}}
-{{--                                    </div>--}}
-{{--                                    <div class="col-md-6">--}}
-{{--                                        <label class="form-label" for="toDate">TO:</label>--}}
-{{--                                        <input type="date" id="subscribersToDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />--}}
-{{--                                    </div>--}}
-{{--                                    <label class="form-label" for="userCategory">Users Category:</label>--}}
-{{--                                    <select class="form-control" id="userCategory" name="userCategory" required>--}}
-{{--                                        <option value="all" selected>all users</option>--}}
-{{--                                        <option value="paid">Paid users</option>--}}
-{{--                                        <option value="free">Free users</option>--}}
-{{--                                    </select>--}}
-
-{{--                                    <label class="form-label" for="country">Select Country:</label>--}}
-{{--                                    <select class="form-control" id="country" name="country" required>--}}
-{{--                                        <option value="all" selected>all countries</option>--}}
-{{--                                        @foreach( $countries as $country)--}}
-{{--                                            <option value="{{$country->country}}">{{$country->country}}</option>--}}
-{{--                                        @endforeach--}}
-{{--                                    </select>--}}
-{{--                                    <div class="col-12 m-4">--}}
-{{--                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>--}}
-{{--                                    </div>--}}
-{{--                                </form>--}}
-{{--                            </div>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-{{--                <div class="col-md-4">--}}
-{{--                    <div class="card h-100">--}}
-{{--                    <h5 class="card-header">Payments Report</h5>--}}
-{{--                    <div class="card-body">--}}
-{{--                        <div>--}}
-{{--                            <form id="transactionReportForm" class="row g-2" action="{{ route('generate-transactions-report') }}" method="POST">--}}
-{{--                                @csrf--}}
-{{--                                <div class="col-md-6">--}}
-{{--                                    <label class="form-label" for="fromDate">FROM:</label>--}}
-{{--                                    <input type="date" id="fromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />--}}
-{{--                                </div>--}}
-{{--                                <div class="col-md-6">--}}
-{{--                                    <label class="form-label" for="toDate">TO:</label>--}}
-{{--                                    <input type="date" id="toDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />--}}
-{{--                                </div><br>--}}
-{{--                                <label class="form-label" for="year">Transaction type:</label>--}}
-{{--                                <select class="form-control" id="transactionType" name="transactionType" required>--}}
-{{--                                    <option value="all" selected>all transactions</option>--}}
-{{--                                    <option value="success">Successful transactions</option>--}}
-{{--                                    <option value="failed">Failed transactions</option>--}}
-{{--                                </select>--}}
-{{--                                <label class="form-label" for="country">Select Country:</label>--}}
-{{--                                <select class="form-control" id="country" name="country" required>--}}
-{{--                                    <option value="all" selected>all countries</option>--}}
-{{--                                    @foreach( $countries as $country)--}}
-{{--                                        <option value="{{$country->country}}">{{$country->country}}</option>--}}
-{{--                                    @endforeach--}}
-{{--                                </select>--}}
-{{--                                <div class="col-12 m-4">--}}
-{{--                                    <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>--}}
-{{--                                </div>--}}
-{{--                            </form>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-
-            </div>
-
-            <div class="row" style="margin-top: 25px;">
-
-{{--                <div class="col-md-4">--}}
-{{--                    <div class="card h-100 ">--}}
-{{--                        <h5 class="card-header">News Feed Report</h5>--}}
-{{--                        <div class="card-body">--}}
-{{--                            <div>--}}
-{{--                                <form id="newsReportForm" class="row g-2" action="{{ route('generate-news-report') }}" method="POST">--}}
-{{--                                    @csrf--}}
-{{--                                    <div class="col-md-6">--}}
-{{--                                        <label class="form-label" for="fromDate">FROM:</label>--}}
-{{--                                        <input type="date" id="newsFromDate" class="form-control fromDate" name="fromDate" required min="2023-05-01" max="" />--}}
-{{--                                    </div>--}}
-{{--                                    <div class="col-md-6">--}}
-{{--                                        <label class="form-label" for="toDate">TO:</label>--}}
-{{--                                        <input type="date" id="newsToDate" class="form-control toDate" name="toDate" min="2023-05-01" required max="" />--}}
-{{--                                    </div><br>--}}
-
-{{--                                    <label class="form-label" for="country">Select Country:</label>--}}
-{{--                                    <select class="form-control" id="country" name="country" required>--}}
-{{--                                        <option value="all" selected>all countries</option>--}}
-{{--                                        @foreach( $countries as $country)--}}
-{{--                                            <option value="{{$country->country}}">{{$country->country}}</option>--}}
-{{--                                        @endforeach--}}
-{{--                                    </select>--}}
-{{--                                    <div class="col-12 m-4">--}}
-{{--                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>--}}
-{{--                                    </div>--}}
-{{--                                </form>--}}
-{{--                            </div>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-
-
-
-
-
-
-                {{-- Views Reports --}}
-                <div class="col-md-4">
-                    <div class="card h-100">
-                        <h5 class="card-header">Time Vs Views Report</h5>
-                        <div class="card-body">
-                            <div>
-                                <form id="timeReportForm" class="row g-2" action="{{ route('generate-times-report') }}" method="POST">
-                                    @csrf
-
-
-                                    <label class="form-label" for="country">Select Country:</label>
-                                    <select class="form-control" id="country" name="country" required>
-                                        <option value="all" selected>all countries</option>
-                                        @foreach( $countries as $country)
-                                            <option value="{{$country->country}}">{{$country->country}}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="col-12 m-4">
-                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card h-100">
-                        <h5 class="card-header">Most Streamed Programs</h5>
-                        <div class="card-body">
-                            <div>
-                                <form id="newsReportForm" class="row g-2" action="{{ route('generate-mostViewedPrograms-report') }}" method="POST">
-                                    @csrf
-                                    
-                                    <label class="form-label" for="entries">Show entries:</label>
-                                    <select class="form-control" id="entries" name="entries" required>
-                                        <option value="10" selected>top 10</option>
-                                        <option value="20">top 20</option>
-                                        <option value="50">top 50</option>
-                                    </select>
-                                    <div class="col-12 m-4">
-                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-
-
-            </div>
-
-            <div class="row" style="margin-top: 25px;">
-
-{{--                <div class="col-md-4">--}}
-{{--                    <div class="card h-100">--}}
-{{--                        <h5 class="card-header">Most Streamed Programs</h5>--}}
-{{--                        <div class="card-body">--}}
-{{--                            <div>--}}
-{{--                                <form id="newsReportForm" class="row g-2" action="{{ route('generate-mostViewedPrograms-report') }}" method="POST">--}}
-{{--                                    @csrf--}}
-
-{{--                                    <label class="form-label" for="channel">live channel:</label>--}}
-{{--                                    <select class="form-control" id="channel" name="channel" required>--}}
-{{--                                        <option value="tv" selected>live tv</option>--}}
-{{--                                        <option value="radio" >live radio</option>--}}
-{{--                                    </select>--}}
-{{--                                    <label class="form-label" for="entries">Show entries:</label>--}}
-{{--                                    <select class="form-control" id="entries" name="entries" required>--}}
-{{--                                        <option value="10" selected>top 10</option>--}}
-{{--                                        <option value="20">top 20</option>--}}
-{{--                                        <option value="50">top 50</option>--}}
-{{--                                    </select>--}}
-{{--                                    <div class="col-12 m-4">--}}
-{{--                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>--}}
-{{--                                    </div>--}}
-{{--                                </form>--}}
-{{--                            </div>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-
-{{--                <div class="col-md-4">--}}
-{{--                    <div class="card h-100">--}}
-{{--                        <h5 class="card-header">Most Watched Vod Programs</h5>--}}
-{{--                        <div class="card-body">--}}
-{{--                            <div>--}}
-{{--                                <form id="newsReportForm" class="row g-2" action="{{ route('generate-mostWatchedVodPrograms-report') }}" method="POST">--}}
-{{--                                    @csrf--}}
-
-{{--                                    <label class="form-label" for="category">Category:</label>--}}
-{{--                                    <select class="form-control" id="category" name="category" required>--}}
-{{--                                        @foreach( $categories as $category)--}}
-{{--                                            <option value="{{$category->id}}">{{$category->name}}</option>--}}
-{{--                                        @endforeach--}}
-{{--                                    </select>--}}
-{{--                                    <label class="form-label" for="entries">Show entries:</label>--}}
-{{--                                    <select class="form-control" id="entries" name="entries" required>--}}
-{{--                                        <option value="10" selected>top 10</option>--}}
-{{--                                        <option value="20">top 20</option>--}}
-{{--                                        <option value="50">top 50</option>--}}
-{{--                                    </select>--}}
-{{--                                    <div class="col-12 m-4">--}}
-{{--                                        <button type="submit" name="submitButton" class="btn" style="background-color: #02964D; color: white;">Generate report</button>--}}
-{{--                                    </div>--}}
-{{--                                </form>--}}
-{{--                            </div>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-            </div>
-
+    <div class="content-wrapper">
+        <div class="mb-4">
+            <h4 class="fw-bold mb-1">Reports</h4>
+            <p class="text-muted mb-0">Generate PDF reports. Each one opens in a new tab. Date ranges can cover up to 31 days.</p>
         </div>
 
+        @include('partials.flash-alerts')
+
+        <div class="row g-4">
+            @foreach($reports as $report)
+                <div class="col-md-6 col-xl-4">
+                    <div class="card report-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex gap-3 mb-3">
+                                <span class="report-icon"><i class="bx {{ $report['icon'] }}"></i></span>
+                                <div>
+                                    <h5 class="mb-1">{{ $report['title'] }}</h5>
+                                    <p class="text-muted small mb-0">{{ $report['desc'] }}</p>
+                                </div>
+                            </div>
+
+                            <form class="report-form d-flex flex-column flex-grow-1" action="{{ route($report['route']) }}" method="POST" target="_blank" novalidate>
+                                @csrf
+
+                                @if($report['dates'])
+                                    <div class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Date presets">
+                                        <button type="button" class="btn btn-outline-secondary js-preset" data-days="7">Last 7 days</button>
+                                        <button type="button" class="btn btn-outline-secondary js-preset" data-days="30">Last 30 days</button>
+                                        <button type="button" class="btn btn-outline-secondary js-preset" data-preset="month">This month</button>
+                                    </div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6">
+                                            <label class="form-label small" for="{{ $report['id'] }}From">From</label>
+                                            <input type="date" id="{{ $report['id'] }}From" class="form-control js-from" name="fromDate" min="2023-05-01" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small" for="{{ $report['id'] }}To">To</label>
+                                            <input type="date" id="{{ $report['id'] }}To" class="form-control js-to" name="toDate" min="2023-05-01" required>
+                                        </div>
+                                    </div>
+                                    <div class="invalid-feedback d-block small js-range-error mb-2" hidden></div>
+                                @endif
+
+                                @if($report['country'])
+                                    <div class="mb-2">
+                                        <label class="form-label small" for="{{ $report['id'] }}Country">Country</label>
+                                        <select class="form-select" id="{{ $report['id'] }}Country" name="country" required>
+                                            <option value="all" selected>All countries</option>
+                                            @foreach($countries as $country)
+                                                @if($country->country)
+                                                    <option value="{{ $country->country }}">{{ $country->country }}</option>
+                                                @endif
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
+
+                                @if(!empty($report['entries']))
+                                    <div class="mb-2">
+                                        <label class="form-label small" for="{{ $report['id'] }}Entries">Show</label>
+                                        <select class="form-select" id="{{ $report['id'] }}Entries" name="entries" required>
+                                            <option value="10" selected>Top 10</option>
+                                            <option value="20">Top 20</option>
+                                            <option value="50">Top 50</option>
+                                        </select>
+                                    </div>
+                                @endif
+
+                                <div class="mt-auto pt-2">
+                                    <button type="submit" class="btn btn-primary w-100"><i class="bx bxs-file-pdf me-1"></i>Generate report</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
     </div>
-
-@endsection
-
-
-@section('vendors-js')
-    {{-- add javascript resource links used in current page--}}
-    <script src="{{asset('')}}cms/vendor/libs/apex-charts/apexcharts.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/chartjs/chartjs.js"></script>
-    <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
-
 @endsection
 
 @section('page-js')
-    {{-- add javascript resource links and script tag for thes current page--}}
-    <script src="{{asset('')}}cms/js/dashboards-ecommerce.js"></script>
-    {{--    <script src="{{asset('')}}cms/js/ui-cards-analytics.js"></script>--}}
     <script>
-        // Get the current date
-        var currentDate = new Date().toISOString().split('T')[0];
+        (function () {
+            const MAX_DAYS = 31;
+            const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            const today = new Date();
+            const todayIso = iso(today);
 
-        // Set the max attribute of fromDate input field to the current date
-        document.getElementById('fromDate').max = currentDate;
+            document.querySelectorAll('.js-from, .js-to').forEach(input => { input.max = todayIso; });
 
-        // Set the max attribute of toDate input field to the current date
-        document.getElementById('toDate').max = currentDate;
+            document.querySelectorAll('.report-form').forEach(form => {
+                const from = form.querySelector('.js-from');
+                const to = form.querySelector('.js-to');
+                const error = form.querySelector('.js-range-error');
+                if (!from || !to) return;
 
-        // Set the max attribute of streamsFromDate input field to the current date
-        document.getElementById('streamsFromDate').max = currentDate;
+                const validate = () => {
+                    let message = '';
+                    if (!from.value || !to.value) {
+                        message = 'Choose both a start and an end date.';
+                    } else if (from.value > to.value) {
+                        message = 'The start date must be on or before the end date.';
+                    } else if ((new Date(to.value) - new Date(from.value)) / 86400000 > MAX_DAYS) {
+                        message = 'Pick a range of ' + MAX_DAYS + ' days or less.';
+                    }
+                    error.textContent = message;
+                    error.hidden = !message;
+                    from.classList.toggle('is-invalid', !!message);
+                    to.classList.toggle('is-invalid', !!message);
+                    return !message;
+                };
 
-        // Set the max attribute of streamsToDate input field to the current date
-        document.getElementById('streamsToDate').max = currentDate;
+                // Keep "to" from going before "from" in the picker.
+                from.addEventListener('change', () => { to.min = from.value || '2023-05-01'; if (error.textContent) validate(); });
+                to.addEventListener('change', () => { if (error.textContent) validate(); });
 
-        // Set the max attribute of subscribersFromDate input field to the current date
-        document.getElementById('subscribersFromDate').max = currentDate;
+                form.querySelectorAll('.js-preset').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const start = new Date(today);
+                        if (button.dataset.preset === 'month') {
+                            start.setDate(1);
+                        } else {
+                            start.setDate(start.getDate() - (Number(button.dataset.days) - 1));
+                        }
+                        from.value = iso(start);
+                        to.value = todayIso;
+                        to.min = from.value;
+                        validate();
+                    });
+                });
 
-        // Set the max attribute of subscribersToDate input field to the current date
-        document.getElementById('subscribersToDate').max = currentDate;
-
-        // Set the max attribute of newsFromDate input field to the current date
-        document.getElementById('newsFromDate').max = currentDate;
-
-        // Set the max attribute of newsToDate input field to the current date
-        document.getElementById('newsToDate').max = currentDate;
-
-        // Set the max attribute of vodFromDate input field to the current date
-        document.getElementById('vodFromDate').max = currentDate;
-
-        // Set the max attribute of vodToDate input field to the current date
-        document.getElementById('vodToDate').max = currentDate;
-
-        // Set the max attribute of votingFromDate input field to the current date
-        document.getElementById('votingFromDate').max = currentDate;
-
-        // Set the max attribute of votingToDate input field to the current date
-        document.getElementById('votingToDate').max = currentDate;
+                form.addEventListener('submit', e => { if (!validate()) e.preventDefault(); });
+            });
+        })();
     </script>
 @endsection
-

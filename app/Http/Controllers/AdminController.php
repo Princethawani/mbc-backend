@@ -12,9 +12,13 @@ class AdminController extends Controller
 {
     public function display()
     {
-        $users = User::all();
-        Log::info('AdminController@display called', ['count' => $users->count()]);
-        return view('dashboard.super-user', compact('users'));
+        // Only staff accounts (users with a role) belong on this page, not every app user.
+        $staff = User::has('roles')->with('roles:id,name')->orderBy('name')->get(['id', 'name', 'email', 'phone', 'status', 'created_at']);
+
+        // assignRole() throws for unknown roles, so offer exactly the roles that exist.
+        $roles = Role::orderBy('name')->pluck('name');
+
+        return view('dashboard.super-user', compact('staff', 'roles'));
     }
 
     public function AddAdmin(Request $request)
@@ -28,7 +32,7 @@ class AdminController extends Controller
             'phone'    => 'required|string|max:20',
             'dob'      => 'required|date',
             'gender'   => 'required|string',
-            'role'     => 'required|string', // 🔥 FIX
+            'role'     => 'required|string|exists:roles,name',
             'password' => 'required|string|min:6|confirmed',
         ]);
 

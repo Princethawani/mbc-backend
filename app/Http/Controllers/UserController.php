@@ -1390,18 +1390,33 @@ public function verifyOneTimePassword(Request $request) {
     }
 
     public function index(Request $request) {
-        // Fetch all users from the users table
-        $users = User::all();
-//        dd($users->pluck('name'));
+        $search = trim((string) $request->query('q', ''));
+        $status = $request->query('status');
 
-        // Get the total number of users
-        $totalUsers = $users->count(); 
+        // Paginate on the server: the users table holds every app user.
+        $users = User::with('roles:id,name')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'LIKE', "%{$search}%")
+                        ->orWhere('email', 'LIKE', "%{$search}%")
+                        ->orWhere('phone', 'LIKE', "%{$search}%");
+                });
+            })
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->orderBy('created_at', 'desc')
+            ->paginate(25)
+            ->withQueryString();
 
-        // Return the data to the view
-        return view('users.index', compact('users', 'totalUsers'));
+        $stats = [
+            'total'     => User::count(),
+            'thisMonth' => User::where('created_at', '>=', now()->startOfMonth())->count(),
+            'active'    => User::where('status', 'active')->count(),
+            'staff'     => User::has('roles')->count(),
+        ];
+        $statuses = User::query()->whereNotNull('status')->distinct()->orderBy('status')->pluck('status');
 
-
-}
+        return view('users.index', compact('users', 'stats', 'search', 'status', 'statuses'));
+    }
 
 
     public function changePasswordAPI(Request $request) {

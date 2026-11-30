@@ -3,88 +3,178 @@
 @section('title', env('APP_NAME').": Subscriptions")
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/apex-charts/apex-charts.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/typeahead-js/typeahead.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables.bootstrap5.css">
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css">
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/flatpickr/flatpickr.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
-
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
-@endsection
-
-@section('head-js')
-    {{-- add js script to be included in the head section--}}
-
+    <style>
+        #subscribersTable td { vertical-align: middle; }
+    </style>
 @endsection
 
 @section('content')
-    <div class="content-wrapper" style="margin-top: -50px;">
-        <div>
-            <div class="card">
-                <h5 class="card-header">Live tv application subscribers</h5>
-                <div class="card-datatable text-nowrap">
-                    <div id="DataTables_Table_0_wrapper" class="dataTables_wrapper dt-bootstrap5 no-footer">
+    @php
+        $today = \Carbon\Carbon::today();
+        $parseDate = function ($value) {
+            if (empty($value)) return null;
+            try { return \Carbon\Carbon::parse($value); } catch (\Throwable $e) { return null; }
+        };
 
-                        <div class="table-responsive">
-                            <table class="datatables-ajax table table-bordered dataTable no-footer" id="DataTables_Table_0" aria-describedby="DataTables_Table_0_info" style="width: 1039px;">
-                                <thead>
-                                <tr>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 140px;" aria-label="name: activate to sort column ascending">name</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 100px;" aria-label="phone: activate to sort column ascending">phone</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 110px;" aria-label="city: activate to sort column ascending">city</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 50px;" aria-label="country: activate to sort column ascending">country</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 50px;" aria-label="subStartDate: activate to sort column ascending">subStartDate</th>
-                                    <th class="sorting" tabindex="0" aria-controls="DataTables_Table_0" rowspan="1" colspan="1" style="width: 50px;" aria-label="subEndDate: activate to sort column ascending">subEndDate</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @foreach($subscribers as $subscriber)
-                                    <tr>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->name}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->phone}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->city}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->country}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->subStartDate}}</td>
-                                        <td style="white-space: normal; word-break: break-word;">{{$subscriber->subEndDate}}</td>
-                                    </tr>
-                                @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+        // Classify each subscription once so stats and rows agree.
+        $rows = $subscribers->map(function ($s) use ($today, $parseDate) {
+            $start = $parseDate($s->subStartDate);
+            $end   = $parseDate($s->subEndDate);
+
+            if (!$end) {
+                $state = 'unknown';
+                $daysLeft = null;
+            } else {
+                $daysLeft = (int) $today->diffInDays($end->copy()->startOfDay(), false);
+                $state = $daysLeft < 0 ? 'expired' : ($daysLeft <= 7 ? 'expiring' : 'active');
+            }
+
+            return (object) compact('s', 'start', 'end', 'state', 'daysLeft');
+        });
+
+        $counts = $rows->countBy('state');
+        $uniqueSubscribers = $subscribers->pluck('id')->unique()->count();
+        $activeNow = ($counts['active'] ?? 0) + ($counts['expiring'] ?? 0);
+
+        $stateBadge = [
+            'active'   => ['bg-label-success',   'Active'],
+            'expiring' => ['bg-label-warning',   'Expiring soon'],
+            'expired'  => ['bg-label-danger',    'Expired'],
+            'unknown'  => ['bg-label-secondary', 'No end date'],
+        ];
+    @endphp
+
+    <div class="content-wrapper">
+        <div class="mb-4">
+            <h4 class="fw-bold mb-1">Subscriptions</h4>
+            <p class="text-muted mb-0">Live TV application subscribers and the state of their plans.</p>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', [
+                    'label' => 'Subscribers', 'icon' => 'bx-group',
+                    'value' => number_format($uniqueSubscribers),
+                    'sub'   => number_format($subscribers->count()) . ' subscription records',
+                ])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', [
+                    'label' => 'Active now', 'icon' => 'bx-check-shield', 'tone' => 'success',
+                    'value' => number_format($activeNow),
+                    'sub'   => 'Plans that have not ended',
+                ])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', [
+                    'label' => 'Expiring in 7 days', 'icon' => 'bx-alarm', 'tone' => 'warning',
+                    'value' => number_format($counts['expiring'] ?? 0),
+                    'sub'   => 'Candidates for a renewal reminder',
+                ])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', [
+                    'label' => 'Expired', 'icon' => 'bx-calendar-x', 'tone' => 'danger',
+                    'value' => number_format($counts['expired'] ?? 0),
+                    'sub'   => 'Plans past their end date',
+                ])
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <h5 class="mb-0">Subscribers</h5>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Filter by status" id="stateFilter">
+                    <button type="button" class="btn btn-outline-secondary active" data-state="">All</button>
+                    <button type="button" class="btn btn-outline-secondary" data-state="active">Active</button>
+                    <button type="button" class="btn btn-outline-secondary" data-state="expiring">Expiring</button>
+                    <button type="button" class="btn btn-outline-secondary" data-state="expired">Expired</button>
                 </div>
+            </div>
+            <div class="card-datatable table-responsive">
+                <table class="table table-hover border-top mb-0" id="subscribersTable">
+                    <thead>
+                    <tr>
+                        <th>Subscriber</th>
+                        <th>Location</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Remaining</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($rows as $row)
+                        @php
+                            [$badgeClass, $badgeText] = $stateBadge[$row->state];
+                            $location = collect([$row->s->city, $row->s->country])->filter()->implode(', ');
+                            // Active/expiring both match the "Active" filter.
+                            $searchState = $row->state === 'expiring' ? 'expiring active' : $row->state;
+                        @endphp
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ $row->s->name ?: '—' }}</div>
+                                <small class="text-muted">{{ $row->s->phone }}</small>
+                            </td>
+                            <td>{{ $location ?: '—' }}</td>
+                            <td data-order="{{ optional($row->start)->timestamp ?? 0 }}">{{ $row->start ? $row->start->format('d M Y') : '—' }}</td>
+                            <td data-order="{{ optional($row->end)->timestamp ?? 0 }}">{{ $row->end ? $row->end->format('d M Y') : '—' }}</td>
+                            <td data-order="{{ $row->daysLeft ?? -999999 }}">
+                                @if(is_null($row->daysLeft))
+                                    <span class="text-muted">—</span>
+                                @elseif($row->daysLeft < 0)
+                                    <span class="text-muted">Ended {{ abs($row->daysLeft) }} {{ \Illuminate\Support\Str::plural('day', abs($row->daysLeft)) }} ago</span>
+                                @elseif($row->daysLeft === 0)
+                                    <span class="text-warning fw-semibold">Ends today</span>
+                                @else
+                                    {{ $row->daysLeft }} {{ \Illuminate\Support\Str::plural('day', $row->daysLeft) }} left
+                                @endif
+                            </td>
+                            <td data-search="{{ $searchState }}">
+                                <span class="badge {{ $badgeClass }}">{{ $badgeText }}</span>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 @endsection
 
 @section('vendors-js')
-    {{-- add js scripts used in current page--}}
-    <script src="{{ asset('') }}cms/vendor/libs/apexcharts/apexcharts.min.js"></script>
-    <script src="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
-    <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
 @endsection
 
 @section('page-js')
     <script>
-        $(function() {
-            // Initialize DataTables plugin
-            $('#DataTables_Table_0').DataTable({
+        $(function () {
+            const table = $('#subscribersTable').DataTable({
+                order: [[3, 'desc']],
+                pageLength: 25,
+                language: {
+                    search: '',
+                    searchPlaceholder: 'Search name, phone, city…',
+                    emptyTable: 'No subscribers yet.',
+                    zeroRecords: 'No subscribers match your filters.'
+                }
+            });
 
-
-        })
-        })
-
+            $('#stateFilter').on('click', 'button', function () {
+                $('#stateFilter button').removeClass('active');
+                $(this).addClass('active');
+                const state = $(this).data('state');
+                table.column(5).search(state ? '\\b' + state + '\\b' : '', true, false).draw();
+            });
+        });
     </script>
 @endsection

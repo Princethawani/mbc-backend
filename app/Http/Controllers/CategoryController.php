@@ -12,10 +12,21 @@ class CategoryController extends Controller
 {
     //
     //
-    public function index() {
+    public function index(Request $request) {
+        $search = trim((string) $request->query('q', ''));
 
-        $categories = Category::orderBy('created_at', 'desc')->paginate(6);
-        return view("categories.index", compact('categories'));
+        $categories = Category::withCount(['programs', 'subcategories'])
+            ->when($search !== '', fn ($query) => $query->where('name', 'LIKE', "%{$search}%"))
+            ->orderBy('created_at', 'desc')
+            ->paginate(12)
+            ->withQueryString();
+
+        $stats = [
+            'categories'    => Category::count(),
+            'subcategories' => SubCategory::count(),
+        ];
+
+        return view("categories.index", compact('categories', 'stats', 'search'));
     }
 
 
@@ -156,15 +167,8 @@ class CategoryController extends Controller
     }
     public function search(Request $request)
     {
-        $searchText = $request->input('searchText');
-
-        // Perform the search query
-        $searchResults = Category::where(function ($query) use ($searchText) {
-            $query->where('name', 'LIKE', '%' . $searchText . '%');
-        })->paginate(6);
-
-        // Return the search results back to the view
-        return redirect()->back()->with('searchResults', $searchResults);
+        // Search now lives on the index as ?q= so results can be paginated and bookmarked.
+        return redirect()->route('categories', ['q' => $request->input('searchText')]);
     }
 
     /**

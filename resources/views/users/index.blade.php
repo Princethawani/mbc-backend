@@ -1,153 +1,128 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').'| Users')
-
-@section('vendor-css')
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/typeahead-js/typeahead.css" />
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/datatables-bs5/datatables.bootstrap5.css">
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css">
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/flatpickr/flatpickr.css" />
-@endsection
+@section('title', env('APP_NAME').": Users")
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-@endsection
-
-@section('head-js')
-    {{-- add js script to be included in head section--}}
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
+    <style>
+        #usersTable td { vertical-align: middle; }
+        .user-avatar {
+            width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #941e25; color: #fff; font-weight: 600;
+        }
+    </style>
 @endsection
 
 @section('content')
-{{--    <h4 class="fw-bold py-3 mb-4">--}}
-{{--        <span class="text-muted fw-light">DataTables /</span> Advanced--}}
-{{--    </h4>--}}
+    @php
+        $statusBadge = [
+            'active'   => 'bg-label-success',
+            'inactive' => 'bg-label-warning',
+            'deleted'  => 'bg-label-danger',
+        ];
+        $statusFilter = '<select name="status" class="form-select" style="max-width: 180px;" aria-label="Filter by status" onchange="this.form.submit()">'
+            . '<option value="">All statuses</option>';
+        foreach ($statuses as $s) {
+            $statusFilter .= '<option value="' . e($s) . '"' . ($status === $s ? ' selected' : '') . '>' . e(ucfirst($s)) . '</option>';
+        }
+        $statusFilter .= '</select>';
+    @endphp
 
-    <!-- Ajax Sourced Server-side -->
-    <div class="card">
-        <h5 class="card-header">Users List</h5>
-        <div class="card-datatable text-nowrap">
-            <table class="table table-bordered" id="itemsTable">
-                <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Gender</th>
-                    <th>Phone</th>
-{{--                    <th>Code</th>--}}
-                    <th>Registration Date</th>
-{{--                    <th>Action</th>--}}
-                </tr>
-                </thead>
-                <tbody>
-                @foreach($users as $user)
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Users</h4>
+                <p class="text-muted mb-0">Everyone registered on the app, newest first.</p>
+            </div>
+            <a href="{{ route('super-user') }}" class="btn btn-outline-primary"><i class="bx bx-shield-quarter me-1"></i>Manage staff</a>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', ['label' => 'Total users', 'icon' => 'bx-group', 'value' => number_format($stats['total'])])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', ['label' => 'New this month', 'icon' => 'bx-user-plus', 'tone' => 'success', 'value' => number_format($stats['thisMonth']), 'sub' => 'Since ' . now()->startOfMonth()->format('d M')])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', ['label' => 'Active accounts', 'icon' => 'bx-user-check', 'tone' => 'secondary', 'value' => number_format($stats['active'])])
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                @include('partials.stat-card', ['label' => 'Staff', 'icon' => 'bx-shield-quarter', 'tone' => 'secondary', 'value' => number_format($stats['staff']), 'sub' => 'Accounts with a portal role'])
+            </div>
+        </div>
+
+        @include('partials.index-search', [
+            'action' => route('user_index'), 'search' => $search, 'placeholder' => 'Search name, email or phone…',
+            'paginator' => $users, 'noun' => 'user', 'filters' => $statusFilter,
+        ])
+
+        <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="usersTable">
+                    <thead>
                     <tr>
-                        <td>{{ $user->name }}</td>
-                        <td>{{ $user->gender }}</td>
-                        <td>{{ $user->phone }}</td>
-{{--                        <td>{{ $user->code }}</td>--}}
-                        <td>{{ $user->created_at }}</td>
-{{--                        <td>--}}
-{{--                            <a href="" class="btn btn-primary btn-sm">Edit</a>--}}
-{{--                            <form action="" method="POST" style="display:inline-block;">--}}
-{{--                                @csrf--}}
-{{--                                @method('DELETE')--}}
-{{--                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>--}}
-{{--                            </form>--}}
-{{--                        </td>--}}
+                        <th>User</th>
+                        <th>Phone</th>
+                        <th>Gender</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Registered</th>
                     </tr>
-                @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                    @forelse($users as $user)
+                        @php
+                            $userStatus = strtolower((string) $user->status);
+                            $location = collect([$user->city, $user->country])->filter()->implode(', ');
+                        @endphp
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="user-avatar" aria-hidden="true">
+                                        {{ mb_strtoupper(mb_substr(trim((string) $user->name) ?: '?', 0, 1)) }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold text-truncate">
+                                            {{ $user->name ?: '—' }}
+                                            @foreach($user->roles as $role)
+                                                <span class="badge bg-label-primary ms-1">{{ $role->name }}</span>
+                                            @endforeach
+                                        </div>
+                                        <small class="text-muted text-truncate d-block">{{ $user->email }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">{{ $user->phone ?: '—' }}</td>
+                            <td>{{ $user->gender ? ucfirst($user->gender) : '—' }}</td>
+                            <td>{{ $location ?: '—' }}</td>
+                            <td>
+                                @if($userStatus)
+                                    <span class="badge {{ $statusBadge[$userStatus] ?? 'bg-label-secondary' }}">{{ ucfirst($userStatus) }}</span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="text-nowrap" title="{{ $user->created_at }}">
+                                {{ \App\Helpers\Helper::DisplayDate($user->created_at) }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                <i class="bx bx-user-x d-block mb-2" style="font-size: 2.5rem;"></i>
+                                {{ request()->query() ? 'No users match your filters.' : 'No users have registered yet.' }}
+                            </td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            {{ $users->links() }}
         </div>
     </div>
-    <!--/ Ajax Sourced Server-side profile_photo_url-->
-@endsection
-
-@section('vendors-js')
-    <script src="{{asset('')}}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
-    <!-- Flat Picker -->
-    <script src="{{asset('')}}cms/vendor/libs/moment/moment.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/flatpickr/flatpickr.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/jitbrains/js/simplify.js"></script>
-@endsection
-
-@section('page-js')
-    <script>
-        var table;
-        $(document).ready(function() {
-            dataTable();
-        } );
-
-        function dataTable()
-        {
-            table = $('#table').DataTable({
-                processing: true,
-                serverSide: false,
-                lengthChange: false,
-                ordering: false,
-                pageLength: 10,
-                responsive: true,
-                ajax:{
-                    "url": "{{route('user_index')}}",
-                    "dataType": 'json',
-                },
-
-                "dom": '<"top"fi>t<"bottom"lp><"clear">',
-                "columnDefs": [
-                    {
-                        "targets": [0],
-                        "data": null,
-                        "render": function ( data, type, row ) {
-                            let profile = row.profile_photo_path === null ? row.profile_photo_url : row.profile_photo_path;
-                            return `<img src="${row.profile_photo_path}" class="provider-logo" style="width: 30px !important;"/>`
-                        }
-                    },
-                    {
-                        targets: [1],
-                        visible: false,
-                        searchable: true,
-                    },
-                    {
-                        "targets": -1,
-                        "data": null,
-                        "render": function ( data, type, row ) {
-                            let actions =  ActionButton(
-                                `<i class="fa fa-trash" aria-hidden="true"></i>`, {
-                                type: `button`,
-                                classes: `btn btn-danger make-service-provider`,
-                                onclick: `deleteUser(${row.name}, ${row.unique_id})`,
-                            });
-
-                            return actions;
-                        },
-                        "defaultContent": ''
-                    },],
-                "columns": [
-                    {"data": "profile_photo_path"},
-                    {"data": "email"},
-                    {"data": "name"},
-                    {"data": "gender"},
-                    {"data": "phone"},
-                    {"data": "unique_id"},
-                    {"data": "created_at"},
-                    {"data": ""},
-                ]
-            });
-        }
-    </script>
-
-    <script>
-        {{--let services = DecodeEntities(`{{$services}}`);--}}
-       function deleteUser(name, code){
-           alert(name);
-       }
-    </script>
-    <script>
-        $(document).ready(function() {
-            $('#itemsTable').DataTable();
-        } );
-    </script>
 @endsection

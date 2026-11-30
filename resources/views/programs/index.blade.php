@@ -3,387 +3,168 @@
 @section('title', env('APP_NAME').": Programs")
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
-
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
     <style>
-       
-
-    .btn-close-custom {
-        background: none;
-        border: none;
-        font-size: 20px;
-        color: #dc3545; /* Red color for close button */
-        cursor: pointer;
-        transition: all 0.3s ease-in-out;
-    }
-
-    .btn-close-custom:hover {
-        color: #c82333; /* Darker red on hover */
-        transform: scale(1.2); /* Slight zoom effect */
-    }
-
-        .card {
-            width: 300px; /* Set the desired width of the card */
-            height: 400px; /* Set the desired height of the card */
-            padding: 0px;
-
+        .program-card { border-radius: 15px; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+        .program-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1.25rem rgba(0,0,0,.08) !important; }
+        .program-media { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #111; }
+        .program-thumb { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; display: block; }
+        .program-thumb-placeholder { aspect-ratio: 16 / 9; background: linear-gradient(135deg, #941e25, #5c1217); }
+        .program-play {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,.25); opacity: 0; transition: opacity .15s ease;
         }
-        .row-content {
-            padding-bottom: 20px; /* Add bottom padding to the row */
-        }
-
-        .card-img-top {
-            object-fit: cover; /* Ensure the image fills the available space */
-            height: 200px; /* Set the desired height of the image */
-        }
-        .p-message{
-            font-size: 18px; /* Adjust the font size as desired */
-            color: #555; /* Set the desired text color */
-        }
+        .program-media:hover .program-play, .program-media:focus-visible .program-play { opacity: 1; }
+        .program-play i { font-size: 3.5rem; color: #fff; }
+        .line-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     </style>
 @endsection
 
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
-@endsection
-
 @section('content')
+    @php
+        $categoryFilter = '<select name="category" class="form-select" style="max-width: 220px;" aria-label="Filter by category" onchange="this.form.submit()">'
+            . '<option value="">All categories</option>';
+        foreach ($categories as $cat) {
+            $categoryFilter .= '<option value="' . e($cat->id) . '"' . ((string) $categoryId === (string) $cat->id ? ' selected' : '') . '>' . e($cat->name) . '</option>';
+        }
+        $categoryFilter .= '</select>';
+    @endphp
 
-    <div class="content-wrapper" style=" margin-top: -30px; margin-bottom: 10px;">
-        <div>
-            <div class="row g-3 mb-1">
-                <div class="col-sm-6 col-xl-6">
-                    <form id="program-search-form" class="form-inline col-12" method="POST" action="{{ route('search-program') }}">
-                        @csrf
-                        @method('POST')
-                        <div class="input-group">
-                            <input type="text" name="searchText" class="form-control " id="search-input" placeholder="Search program" aria-label="Search">
-                            <div class="input-group-append">
-                                <button type="submit" class="btn btn-success">Submit</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Programs</h4>
+                <p class="text-muted mb-0">On-demand videos available in the app.</p>
+            </div>
+            <a href="{{ route('upload-program') }}" class="btn btn-primary"><i class="bx bx-upload me-1"></i>Upload program</a>
+        </div>
 
-                <div class="col-sm-6 col-xl-6">
-                    <div class="col-10 d-flex justify-content-end">
-                        <a href="{{ route('upload-program') }}" class="btn" style="background-color: #02964D; color: white;">Upload program</a>
-                    </div>
-                </div>
+        @include('partials.flash-alerts')
+
+        <div class="row g-4 mb-4">
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Programs', 'icon' => 'bx-video', 'value' => number_format($stats['programs'])])
+            </div>
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Categories', 'icon' => 'bx-category', 'value' => number_format($stats['categories'])])
+            </div>
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Unique viewers', 'icon' => 'bx-user-check', 'value' => number_format($stats['viewers'])])
             </div>
         </div>
-    </div>
-        @if(session('success'))
-            <div class="alert alert-success">
-                {{ session('success') }}
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="alert alert-danger">
-                {{ session('error') }}
-            </div>
-        @endif
-    <div class="row">
-        @if (session()->has('searchResults'))
-            @php
-                $searchResults = session()->get('searchResults');
-            @endphp
-            @forelse($searchResults as $program)
-                <div class="col-md-4 mb-4">
-                    <div class="card h-100">
-                        <img src="{{ $program->thumbnailUrl }}" class="card-img-top" alt="program Image">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ $program->title }}</h5>
-                            <p class="card-text">{{ Str::limit($program->description, 100) }}</p>
-                            <hr/>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">{{ $program->category->name }}</span>
-                                <div>
-                                    <a href="{{route('edit-program',['id'=>$program->id])}}" type="button" class="btn btn-sm btn-icon item-edit editButton" ><i class="bx bxs-edit"></i></a>
-                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$program->id}}"><i class="bx bxs-trash text-danger"></i></button>
 
-                                </div>
+        @include('partials.index-search', [
+            'action' => route('programs'), 'search' => $search, 'placeholder' => 'Search by title or description…',
+            'paginator' => $programs, 'noun' => 'program', 'filters' => $categoryFilter,
+        ])
+
+        <div class="row g-4">
+            @forelse($programs as $program)
+                <div class="col-sm-6 col-lg-4 col-xxl-3">
+                    <div class="card program-card border-0 shadow-sm h-100">
+                        <button type="button" class="program-media watch" data-video="{{ $program->videoUrl }}" data-title="{{ $program->title }}"
+                                aria-label="Watch {{ $program->title }}" @if(!$program->videoUrl) disabled @endif>
+                            @if($program->thumbnailUrl)
+                                <img src="{{ $program->thumbnailUrl }}" class="program-thumb" alt="" loading="lazy">
+                            @else
+                                <div class="program-thumb-placeholder"></div>
+                            @endif
+                            @if($program->videoUrl)
+                                <span class="program-play"><i class="bx bx-play-circle"></i></span>
+                            @endif
+                        </button>
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                @if($program->category)
+                                    <a href="{{ route('programs', ['category' => $program->category->id]) }}" class="badge bg-label-primary">{{ $program->category->name }}</a>
+                                @else
+                                    <span class="badge bg-label-secondary">Uncategorised</span>
+                                @endif
                             </div>
-
-                            <div class="row d-flex justify-content-between">
-                                <div class="col-md-6">
-                                    <span>views: {{$program->viewer_count}} </span>
-                                </div>
-                                <div class="col-md-6" align="right">
-                                    <button type="button" class="btn btn-sm btn-info watch"  data-video="{{$program->videoUrl}}">Watch</button>
-                                </div>
+                            <h5 class="card-title line-clamp-2 mb-2">{{ $program->title }}</h5>
+                            <p class="card-text text-muted small line-clamp-2 mb-3">{{ $program->description }}</p>
+                            <div class="d-flex gap-3 text-muted small mt-auto">
+                                <span title="Unique viewers"><i class="bx bx-show me-1"></i>{{ number_format($program->viewer_count) }} {{ \Illuminate\Support\Str::plural('view', $program->viewer_count) }}</span>
+                                @if($program->created_at)
+                                    <span title="Uploaded"><i class="bx bx-calendar me-1"></i>{{ \App\Helpers\Helper::DisplayDate($program->created_at) }}</span>
+                                @endif
                             </div>
-
+                        </div>
+                        <div class="card-footer bg-transparent border-top d-flex justify-content-between align-items-center">
+                            <button type="button" class="btn btn-sm btn-outline-primary watch" data-video="{{ $program->videoUrl }}" data-title="{{ $program->title }}" @if(!$program->videoUrl) disabled @endif>
+                                <i class="bx bx-play me-1"></i>Watch
+                            </button>
+                            <div class="d-flex gap-1">
+                                <a href="{{ route('edit-program', ['id' => $program->id]) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit"><i class="bx bx-edit"></i></a>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-danger js-delete" title="Delete" aria-label="Delete"
+                                        data-url="{{ route('delete-program', ['id' => $program->id]) }}" data-name="“{{ \Illuminate\Support\Str::limit($program->title, 40) }}”">
+                                    <i class="bx bx-trash"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-
             @empty
-                <div class="col-md-12">
-                    <div class="card">
-                        <div class="card-body">
-                            <h5 class="card-title">Sorry, there are no results matching your search.</h5>
-                        </div>
-                    </div>
-                </div>
+                @include('partials.empty-state', [
+                    'icon' => 'bx-video-off',
+                    'message' => request()->query() ? 'No programs match your filters.' : 'No programs uploaded yet.',
+                    'clearUrl' => request()->query() ? route('programs') : null,
+                ])
             @endforelse
-        <!-- Display pagination links -->
-            <div class="d-flex justify-content-center mt-4">
-                {{ $searchResults->links() }}
-            </div>
-        @else
-                @foreach($programs as $program)
-                        <div class="col-md-4 mb-4">
-                            <div class="card h-100">
-                                <img src="{{ $program->thumbnailUrl }}" class="card-img-top" alt="program Image">
-                                <div class="card-body">
-                                    <h5 class="card-title">{{ $program->title }}</h5>
-                                    <p class="card-text">{{ Str::limit($program->description, 100) }}</p>
-                                    <hr/>
+        </div>
 
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="text-muted">{{ $program->category->name ?? null }}</span>
-                                    </div>
-                                    <div class="row d-flex justify-content-between">
-                                        <div class="col-md-6">
-                                            <span>views: {{$program->viewer_count}} </span>
-                                        </div>
-                                        <div class="col-md-6" align="right">
-                                            <button type="button" class="btn btn-sm btn-info watch"  data-video="{{$program->videoUrl}}">Watch</button>
-                                        </div>
-                                    </div>
-{{--                                    <div class="mt-2 text-center">--}}
-{{--                                        <a href="javascript:void(0);" class="text-primary view-comments" data-id="{{ $program->id }}" data-title="{{ $program->title }}">--}}
-{{--                                            View Comments (<span id="comment-count-{{ $program->id }}">Loading...</span>)--}}
-{{--                                        </a>--}}
-{{--                                    </div>                                                                --}}
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                <!-- Display pagination links -->
-                    <div class="d-flex justify-content-center mt-4">
-                        {{ $programs->links() }}
-                    </div>
-        @endif
+        <div class="d-flex justify-content-center mt-4">
+            {{ $programs->links() }}
+        </div>
     </div>
 
-    <!-- Viewing Comments Modal -->
-    <div class="modal fade" id="commentsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
+    <div class="modal fade" id="videoModal" tabindex="-1" aria-labelledby="videoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="programTitle"></h5>
-                    <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="fas fa-times"></i>
-                    </button>
+                    <h5 class="modal-title" id="videoModalLabel">Program video</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <div id="commentsSection" class="p-3 border rounded bg-light" style="max-height: 300px; overflow-y: auto;">
-                        <p class="text-muted">Loading comments...</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!--END OF Modal-->
-
-    <!--END OF Modal-->
-
-    <!-- Viewing Program Video Modal -->
-    <div class="modal" id="videoModal" tabindex="-1" role="dialog" >
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Program Video</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                <div class="modal-body">
-                    <video id="programVideo" src="" controls height="80%" width="100%"></video>
+                <div class="modal-body p-0 bg-black">
+                    <video id="programVideo" controls playsinline class="w-100 d-block" style="max-height: 70vh;"></video>
                 </div>
             </div>
         </div>
     </div>
 @endsection
 
-
 @section('vendors-js')
-    {{-- add javascript resource links used in current page--}}
     <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
-
 @endsection
 
 @section('page-js')
-    {{-- add javascript resource links and script tag for thes current page--}}
-    <script src="{{asset('')}}cms/js/dashboards-ecommerce.js"></script>
-    {{--    <script src="{{asset('')}}cms/js/ui-cards-analytics.js"></script>--}}
-
+    @include('partials.delete-confirm-script')
     <script>
-        $(document).ready(function() {
-            // When the category selection changes
-            $('.deleteButton').on('click', function() {
+        (function () {
+            const modalEl = document.getElementById('videoModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            const video = document.getElementById('programVideo');
+            const title = document.getElementById('videoModalLabel');
 
-                var programId = $(this).data('id');
-                // Show confirmation dialog
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the program.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: '{{ url('/') }}/programs/' + programId +'/delete',
-                            type: 'GET',
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
-                    }
+            document.querySelectorAll('.watch').forEach(button => {
+                button.addEventListener('click', () => {
+                    title.textContent = button.dataset.title || 'Program video';
+                    video.src = button.dataset.video;
+                    modal.show();
+                    video.play().catch(() => {});
                 });
             });
-        });
-        // Get the button elements
-        const watchButtons = document.querySelectorAll('.watch');
 
-        // Attach click event listener to each button
-        watchButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                // Get the video URL from the button's data-video attribute
-                const videoUrl = this.getAttribute('data-video');
-
-                // Set the video source in the modal
-                const videoElement = document.getElementById('programVideo');
-                videoElement.setAttribute('src', videoUrl);
-
-                // Open the modal
-                const videoModal = new bootstrap.Modal(document.getElementById('videoModal'));
-                videoModal.show();
+            // Stop playback when the modal closes, otherwise audio keeps running in the background.
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
             });
-        });
-
-
+        })();
     </script>
-
-    {{-- <script>
-        $(document).ready(function(){
-            $(".view-comments").click(function(){
-                const programId = $(this).data("id")
-                const programTitle = $(this).data("title")
-
-
-                $("#programTitle").text(`Comments for: ${programTitle}`);
-                $("#commentsModal").modal("show");
-
-                $.ajax({
-                    url: '{{ url('/') }}/comments/' + programId,
-                    method: "GET",
-                    success: function(response) {
-                        let commentsHtml = "";
-                        if(response.data.length > 0) {
-                            response.data.forEach(comment => {
-                                commentsHtml += `
-                                    <div class="mb-2 p-2 border-bottom">
-                                        <strong>${comment.user_name}</strong>
-                                        <p class="mb-0">${comment.content}</p>
-                                        <a href="/comments/${comment.id}" class="text-primary">View Comment</a>
-                                        <small class="text-muted d-block">${comment.created_at}</small>
-                                    </div>`;
-                            });
-                        } else {
-                            commentsHtml = "<p class='text-muted'>No comments available.</p>";
-                        }
-                        $("#commentsSection").html(commentsHtml);
-                    },
-                    error: function() {
-                        $("#commentsSection").html("<p class='text-danger'>Failed to load comments.</p>");
-                    }
-                });
-                
-            });
-        });
-
-    </script> --}}
-
-    <script>
-        $(document).ready(function(){
-            $(".view-comments").click(function(){
-                const programId = $(this).data("id");
-                const programTitle = $(this).data("title");
-    
-                $("#programTitle").text("Comments for: " + programTitle);
-                $("#commentsModal").modal("show");
-    
-                $.ajax({
-                    url: '{{ url('/') }}/comments/' + programId, 
-                    method: "GET",
-                    success: function(response) {
-                        let commentsHtml = "";
-                        if (response.data.length > 0) {
-                            response.data.forEach(comment => {
-                                commentsHtml += `
-                                    <div class="mb-2 p-2 border-bottom">
-                                        <strong>${comment.user_name}</strong>
-                                        <p class="mb-0">${comment.content}</p>
-                                        <small class="text-muted d-block">${new Date(comment.created_at).toLocaleString()}</small>
-                                    </div>`;
-                            });
-                        } else {
-                            commentsHtml = "<p class='text-muted'>No comments available.</p>";
-                        }
-                        $("#commentsSection").html(commentsHtml);
-                    },
-                    error: function() {
-                        $("#commentsSection").html("<p class='text-danger'>Failed to load comments.</p>");
-                    }
-                });
-            });
-    
-            // Fetch and update comment count for each program
-            $(".view-comments").each(function() {
-                const programId = $(this).data("id");
-                $.ajax({
-                    url: '{{ url('/') }}/comments/' + programId,
-                    method: "GET",
-                    success: function(response) {
-                        $("#comment-count-" + programId).text(response.data.length);
-                    },
-                    error: function() {
-                        $("#comment-count-" + programId).text("0");
-                    }
-                });
-            });
-        });
-    </script>
-    
-    
 @endsection
-

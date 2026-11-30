@@ -259,20 +259,32 @@ class NewsController extends Controller
 
 
     //
-    public function index() {
-        // Get the news articles with comments and reactions
-        $newsArticles = News::with('comments')->orderBy('created_at', 'desc')->paginate(6);
+    public function index(Request $request) {
+        $search = trim((string) $request->query('q', ''));
 
-        // Load the comment count with a condition on non-null content
-        $newsArticles->loadCount([
-            'comments as comment_count' => function ($query) {
-                $query->whereNotNull('content');
-            },
-            'reactions as reaction_count'
-        ]);
+        $newsArticles = News::withCount([
+                'comments as comment_count' => function ($query) {
+                    $query->whereNotNull('content');
+                },
+                'reactions as reaction_count',
+            ])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'LIKE', "%{$search}%")
+                        ->orWhere('author', 'LIKE', "%{$search}%");
+                });
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate(12)
+            ->withQueryString();
 
-        // Return the view with the data
-        return view("news.index", compact('newsArticles'));
+        $stats = [
+            'articles'  => News::count(),
+            'comments'  => \App\Models\newsComments::whereNotNull('content')->count(),
+            'reactions' => NewsReaction::count(),
+        ];
+
+        return view("news.index", compact('newsArticles', 'stats', 'search'));
     }
 
     public function create() {
@@ -493,22 +505,8 @@ class NewsController extends Controller
 
     public function search(Request $request)
     {
-        $searchText = $request->input('searchText');
-
-        // Perform the search query
-        $searchResults = News::with('comments')->where(function ($query) use ($searchText) {
-            $query->where('title', 'LIKE', '%' . $searchText . '%')
-                ->orWhere('author', 'LIKE', '%' . $searchText . '%');
-        })->paginate(6);
-        $searchResults->loadCount(['comments as comment_count' => function ($query) {
-            $query->whereNotNull('content');
-        }]);
-        $searchResults->loadCount(['comments as reaction_count' => function ($query) {
-            $query->whereNotNull('reactionId');
-        }]);
-
-        // Return the search results back to the view
-        return redirect()->back()->with('searchResults', $searchResults);
+        // Search now lives on the index as ?q= so results can be paginated and bookmarked.
+        return redirect()->route('news', ['q' => $request->input('searchText')]);
     }
 
     public function  approve($id) {

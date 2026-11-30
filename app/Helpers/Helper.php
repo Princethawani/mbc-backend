@@ -691,4 +691,26 @@ class Helper
         return  (!empty($remainingDays) && (int) $remainingDays->seconds > 0);
     }
 
+    /**
+     * Parse a date that may be a Carbon instance, a string (e.g. models with $timestamps = false) or empty.
+     */
+    public static function ToCarbon($value): ?\Carbon\Carbon
+    {
+        if ($value instanceof \Carbon\Carbon) return $value;
+        if (empty($value)) return null;
+        try {
+            return \Carbon\Carbon::parse($value);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Format a date for display, falling back to $fallback when it is missing or unparseable.
+     */
+    public static function DisplayDate($value, string $format = 'd M Y', string $fallback = '—'): string
+    {
+        $date = self::ToCarbon($value);
+        return $date ? $date->format($format) : $fallback;
+    }
 }

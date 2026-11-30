@@ -3,232 +3,113 @@
 @section('title', env('APP_NAME').": News")
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/apex-charts/apex-charts.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
-
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
     <style>
-        .card {
-            width: 333px;
-            height: 300px;
-            overflow: hidden;
-        }
-
-        .row-content {
-            padding-bottom: 20px;
-        }
-
-        .p-message{
-            font-size: 18px;
-            color: #555;
-        }
-        .card-text-container1 {
-            max-height: 100px;
-            overflow: hidden;
-        }
-        .no-shadow:focus {
-            box-shadow: none !important;
-            outline: none !important;
-        }
-
+        .news-card { border-radius: 15px; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+        .news-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1.25rem rgba(0,0,0,.08) !important; }
+        .news-thumb { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; background: #f2f2f4; }
+        .news-thumb-placeholder { aspect-ratio: 16 / 9; background: linear-gradient(135deg, #941e25, #5c1217); }
+        .line-clamp-2, .line-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-2 { -webkit-line-clamp: 2; }
+        .line-clamp-3 { -webkit-line-clamp: 3; }
     </style>
 @endsection
 
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
-@endsection
-
 @section('content')
-    <div class="content-wrapper" style=" margin-top: -30px; margin-bottom: 10px;">
-        <div>
-            <div class="row g-3 mb-1">
-                <div class="col-sm-6 col-xl-6">
-                    <form id="program-search-form" class="form-inline col-12" method="POST" action="{{ route('search-news') }}">
-                        @csrf
-                        @method('POST')
-                        <div class="input-group">
-                            <input type="text" name="searchText" class="form-control " id="search-input" placeholder="Search news" aria-label="Search">
-                            <div class="input-group-append">
-                                <button type="submit" class="btn btn-success">Submit</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
+    @php
+        $isImage = fn ($url) => $url && preg_match('/\.(jpe?g|png|gif|webp|avif)(\?.*)?$/i', $url);
+    @endphp
 
-                <div class="col-sm-6 col-xl-6">
-                    <div class="col-10 d-flex justify-content-end">
-                        <a href="{{ route('upload-news') }}" class="btn btn-primary">Upload News</a>
-                    </div>
-                </div>
+    <div class="content-wrapper">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">News</h4>
+                <p class="text-muted mb-0">Articles published to the app, with reader engagement.</p>
+            </div>
+            <a href="{{ route('upload-news') }}" class="btn btn-primary"><i class="bx bx-plus me-1"></i>Upload news</a>
+        </div>
+
+        @include('partials.flash-alerts')
+
+        <div class="row g-4 mb-4">
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Articles', 'icon' => 'bx-news', 'value' => number_format($stats['articles'])])
+            </div>
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Comments', 'icon' => 'bx-message-dots', 'value' => number_format($stats['comments'])])
+            </div>
+            <div class="col-sm-4">
+                @include('partials.stat-card', ['label' => 'Reactions', 'icon' => 'bx-like', 'value' => number_format($stats['reactions'])])
             </div>
         </div>
-    </div>
-    @if(session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger">
-            {{ session('error') }}
-        </div>
-    @endif
-    <div class="row g-3">
-        @if (session()->has('searchResults'))
-            @php
-                $searchResults = session()->get('searchResults');
-            @endphp
-            @forelse($searchResults as $news)
-                <div class="col-md-4 ">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ $news->title }}</h5>
-                            <div class="card-context-container1">
-                                <p class="card-text">{{ Str::limit($news->content, 200) }}</p>
-                            </div>
-                            <hr>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">{{ $news->author }}</span>
-                                <div>
-                                    <a href="{{route('read-news',['id'=>$news->id])}}"  class="btn btn-sm btn-info readButton">read</a>
-                                    <a href="{{route('edit-news',['id'=>$news->id])}}" type="button" class="btn btn-sm btn-icon item-edit editButton"><i class="bx bxs-edit"></i></a>
-                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$news->id}}"><i class="bx bxs-trash text-danger"></i></button>
-                                </div>
-                            </div>
 
-                            <div class="row d-flex justify-content-between">
-                                <div class="col-md-6">
-                                    <span>comments: {{$news->comment_count}}</span>
+        @include('partials.index-search', [
+            'action' => route('news'), 'search' => $search, 'placeholder' => 'Search by title or author…',
+            'paginator' => $newsArticles, 'noun' => 'article',
+        ])
+
+        <div class="row g-4">
+            @forelse($newsArticles as $news)
+                <div class="col-sm-6 col-xl-4">
+                    <div class="card news-card border-0 shadow-sm h-100">
+                        <a href="{{ route('read-news', ['id' => $news->id]) }}" aria-label="Read {{ $news->title }}">
+                            @if($isImage($news->attachmentUrl))
+                                <img src="{{ $news->attachmentUrl }}" class="news-thumb" alt="" loading="lazy">
+                            @else
+                                <div class="news-thumb-placeholder d-flex align-items-center justify-content-center">
+                                    <i class="bx bx-news text-white" style="font-size: 3rem; opacity: .6;"></i>
                                 </div>
-                                <div class="col-md-6">
-                                    <span>reactions: {{$news->reaction_count}} </span>
-                                </div>
+                            @endif
+                        </a>
+                        <div class="card-body d-flex flex-column">
+                            <small class="text-muted mb-2">
+                                {{ $news->author ?: 'Unknown author' }}
+                                @if($news->created_at) · {{ \App\Helpers\Helper::DisplayDate($news->created_at) }} @endif
+                            </small>
+                            <h5 class="card-title line-clamp-2 mb-2">
+                                <a href="{{ route('read-news', ['id' => $news->id]) }}" class="text-body">{{ $news->title }}</a>
+                            </h5>
+                            <p class="card-text text-muted line-clamp-3 mb-3">{{ \Illuminate\Support\Str::limit(strip_tags($news->content), 220) }}</p>
+                            <div class="d-flex gap-3 text-muted small mt-auto">
+                                <span title="Comments"><i class="bx bx-message-dots me-1"></i>{{ number_format($news->comment_count) }}</span>
+                                <span title="Reactions"><i class="bx bx-like me-1"></i>{{ number_format($news->reaction_count) }}</span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-top d-flex justify-content-between align-items-center">
+                            <a href="{{ route('read-news', ['id' => $news->id]) }}" class="btn btn-sm btn-outline-primary">Read</a>
+                            <div class="d-flex gap-1">
+                                <a href="{{ route('edit-news', ['id' => $news->id]) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit"><i class="bx bx-edit"></i></a>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-danger js-delete" title="Delete" aria-label="Delete"
+                                        data-url="{{ route('delete-news', ['id' => $news->id]) }}" data-name="“{{ \Illuminate\Support\Str::limit($news->title, 40) }}”">
+                                    <i class="bx bx-trash"></i>
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
             @empty
-                <div class="col-md-12">
-                    <div class="card">
-                        <div class="card-body">
-                            <h5 class="card-title">Sorry, there are no results matching your search.</h5>
-                        </div>
-                    </div>
-                </div>
+                @include('partials.empty-state', [
+                    'icon' => 'bx-news',
+                    'message' => $search !== '' ? 'No articles match “' . $search . '”.' : 'No news has been published yet.',
+                    'clearUrl' => $search !== '' ? route('news') : null,
+                ])
             @endforelse
-        <!-- Display pagination links -->
-            <div class="d-flex justify-content-center mt-4">
-                {{ $searchResults->links() }}
-            </div>
-        @else
-            @foreach($newsArticles as $news)
-                <div class="col-md-4 ">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ $news->title }}</h5>
-                            <div class="card-context-container1">
-                                <p class="card-text">{{ Str::limit($news->content, 200) }}</p>
-                            </div>
-                            <hr>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">{{ $news->author }}</span>
-                                <div>
-                                    <a href="{{route('read-news',['id'=>$news->id])}}"  class="btn btn-sm btn-info readButton">read</a>
-                                    <a href="{{route('edit-news',['id'=>$news->id])}}" type="button" class="btn btn-sm btn-icon item-edit editButton" ><i class="bx bxs-edit"></i></a>
-                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteButton" data-id="{{$news->id}}"><i class="bx bxs-trash text-danger"></i></button>
+        </div>
 
-                                </div>
-                            </div>
-
-                            <div class="row d-flex justify-content-between">
-                                <div class="col-md-6">
-                                    <span>comments: {{$news->comment_count}}</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <span>reactions: {{$news->reaction_count}} </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            @endforeach
-        <!-- Display pagination links -->
-            <div class="d-flex justify-content-center mt-4">
-                {{ $newsArticles->links() }}
-            </div>
-        @endif
+        <div class="d-flex justify-content-center mt-4">
+            {{ $newsArticles->links() }}
+        </div>
     </div>
 @endsection
 
-
 @section('vendors-js')
-    {{-- add javascript resource links used in current page--}}
-    <script src="{{asset('')}}cms/vendor/libs/apex-charts/apexcharts.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/chartjs/chartjs.js"></script>
     <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
-
 @endsection
 
 @section('page-js')
-    {{-- add javascript resource links and script tag for thes current page--}}
-    <script src="{{asset('')}}cms/js/dashboards-ecommerce.js"></script>
-    {{--    <script src="{{asset('')}}cms/js/ui-cards-analytics.js"></script>--}}
-
-    <script>
-        $(document).ready(function() {
-            // When the category selection changes
-            $('.deleteButton').on('click', function() {
-
-                var newsId = $(this).data('id');
-                // Show confirmation dialog
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the news.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: '{{ url('/') }}/news/' + newsId +'/delete',
-                            type: 'GET',
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
-                    }
-                });
-            });
-        });
-
-    </script>
-
-    <script>
-
-    </script>
+    @include('partials.delete-confirm-script')
 @endsection
-

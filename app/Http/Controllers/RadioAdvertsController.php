@@ -6,14 +6,15 @@ use Exception;
 use App\Models\radioAdverts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use App\Http\Controllers\Concerns\ListsScheduledAdverts;
 
 class RadioAdvertsController extends Controller
 {
-    //
-    public function index() {
+    use ListsScheduledAdverts;
 
-        $advertisements = radioAdverts::orderBy('created_at', 'desc')->paginate(6);
-        return view("radio-adverts.index", compact('advertisements'));
+    //
+    public function index(Request $request) {
+        return view("radio-adverts.index", $this->scheduledAdvertListing(radioAdverts::class, $request));
     }
     public function create() {
         return view("radio-adverts.create");
@@ -121,15 +122,8 @@ class RadioAdvertsController extends Controller
     }
     public function search(Request $request)
     {
-        $searchText = $request->input('searchText');
-
-        // Perform the search query
-        $searchResults = radioAdverts::where(function ($query) use ($searchText) {
-            $query->where('title', 'LIKE', '%' . $searchText . '%');
-        })->paginate(6);
-
-        // Return the search results back to the view
-        return redirect()->back()->with('searchResults', $searchResults);
+        // Search now lives on the index as ?q= so results can be paginated and bookmarked.
+        return redirect()->route('radio-adverts', ['q' => $request->input('searchText')]);
     }
 
 }
