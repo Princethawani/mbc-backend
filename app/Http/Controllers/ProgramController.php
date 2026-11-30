@@ -33,10 +33,14 @@ class ProgramController extends Controller
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get(['id', 'name']);
+        $agg = DB::selectOne(sprintf(
+            'SELECT (SELECT COUNT(*) FROM %s) AS programs, (SELECT COUNT(DISTINCT userId) FROM vod_viewers) AS viewers',
+            (new program)->getTable()
+        ));
         $stats = [
-            'programs'   => program::count(),
+            'programs'   => (int) $agg->programs,
             'categories' => $categories->count(),
-            'viewers'    => DB::table('vod_viewers')->distinct()->count('userId'),
+            'viewers'    => (int) $agg->viewers,
         ];
 
         return view("programs.index", compact('programs', 'categories', 'stats', 'search', 'categoryId'));

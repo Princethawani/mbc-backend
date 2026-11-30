@@ -166,6 +166,41 @@
                         </form>
                     </div>
                 </div>
+
+                {{-- Existing account → staff --}}
+                <div class="card border-0 shadow-sm mt-4" style="border-radius: 15px;" id="grant-access">
+                    <div class="card-header">
+                        <h5 class="mb-1">Grant access to an existing account</h5>
+                        <small class="text-muted">For someone who already uses the mobile app. They keep their app account and sign in with their existing password.</small>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="{{ route('super-user.grant') }}" novalidate>
+                            @csrf
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label class="form-label" for="grant_email">Account email</label>
+                                    <input type="email" id="grant_email" name="grant_email"
+                                           class="form-control @error('grant_email') is-invalid @enderror"
+                                           value="{{ old('grant_email', $errors->has('email') ? old('email') : '') }}" required>
+                                    @error('grant_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label" for="grant_role">Role</label>
+                                    <select id="grant_role" name="grant_role" class="form-select @error('grant_role') is-invalid @enderror" required>
+                                        <option value="">Select role</option>
+                                        @foreach($roles as $roleName)
+                                            <option value="{{ $roleName }}" {{ old('grant_role', old('role')) === $roleName ? 'selected' : '' }}>{{ $roleName }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('grant_role')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <div class="mt-3 d-flex justify-content-end">
+                                <button type="submit" class="btn btn-outline-primary"><i class="bx bx-shield-plus me-1"></i>Grant access</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

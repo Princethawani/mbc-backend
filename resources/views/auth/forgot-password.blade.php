@@ -1,30 +1,29 @@
 @extends('layouts.guest')
 
-@section('title', "JitBrains: Forgot Password Page")
+@section('title', 'Forgot password')
 
 @section('content')
-    <form method="POST" action="{{ route('password.email') }}" id="forgot-password-form" name="forgot-password-form" class="mb-3">
+    <h4 class="mb-1">Forgot your password? 🔒</h4>
+    <p class="text-muted mb-4">Enter your account email and we'll send you a link to set a new password.</p>
+
+    @include('auth.partials.alerts')
+
+    <form method="POST" action="{{ route('password.email') }}" id="forgot-password-form" class="mb-3">
         @csrf
-
-        @include('layouts.status')
-
         <div class="mb-3">
             <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" id="email"  name="email" placeholder="Enter your email" autofocus>
+            <div class="input-group input-group-merge">
+                <span class="input-group-text"><i class="bx bx-envelope"></i></span>
+                <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email"
+                       value="{{ old('email') }}" placeholder="Enter your email" required autofocus autocomplete="username">
+            </div>
         </div>
-        <button type="submit" class="btn btn-warning d-grid w-100">Send Reset Link</button>
+        <button type="submit" class="btn btn-brand w-100">Send reset link</button>
     </form>
 
     <div class="text-center">
-        <a href="{{url('/login')}}" class="d-flex align-items-center justify-content-center">
-            <i class="bx bx-chevron-left scaleX-n1-rtl bx-sm"></i>
-            Back to login
+        <a href="{{ route('login') }}" class="d-inline-flex align-items-center">
+            <i class="bx bx-chevron-left bx-sm"></i>Back to sign in
         </a>
     </div>
 @endsection
-
-
-@section('script')
-    <script src="{{asset('')}}cms//js/pages-auth.js"></script>
-@endsection
-

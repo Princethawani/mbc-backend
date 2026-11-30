@@ -20,7 +20,7 @@
     <link rel="canonical" href="{{env('HEADER_CANONICAL')}}">
 
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="{{asset('/')}}/favicon.ico" />
+    @include('layouts.partials.favicons')
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com/">

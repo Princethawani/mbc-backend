@@ -34,10 +34,20 @@ trait ListsScheduledAdverts
             ->paginate(12)
             ->withQueryString();
 
-        $stats = ['total' => $modelClass::count()];
-        foreach (['live', 'scheduled', 'ended'] as $key) {
-            $stats[$key] = $applyStatus($modelClass::query(), $key)->count();
-        }
+        // One round trip for all four counts.
+        $agg = $modelClass::query()->selectRaw(
+            'COUNT(*) AS total,
+             SUM(DATE(startDate) <= ? AND DATE(endDate) >= ?) AS live,
+             SUM(DATE(startDate) > ?) AS scheduled,
+             SUM(DATE(endDate) < ?) AS ended',
+            [$today, $today, $today, $today]
+        )->toBase()->first();
+        $stats = [
+            'total'     => (int) $agg->total,
+            'live'      => (int) $agg->live,
+            'scheduled' => (int) $agg->scheduled,
+            'ended'     => (int) $agg->ended,
+        ];
 
         return compact('advertisements', 'stats', 'search', 'status');
     }

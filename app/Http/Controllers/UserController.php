@@ -1407,11 +1407,23 @@ public function verifyOneTimePassword(Request $request) {
             ->paginate(25)
             ->withQueryString();
 
+        // One round trip for all the summary numbers (the database is remote; each query costs ~0.4s).
+        $agg = \Illuminate\Support\Facades\DB::selectOne(
+            "SELECT COUNT(*) AS total,
+                    SUM(created_at >= ?) AS this_month,
+                    SUM(status = 'active') AS active,
+                    (SELECT COUNT(DISTINCT mhr.model_id)
+                       FROM model_has_roles mhr JOIN roles r ON r.id = mhr.role_id
+                      WHERE mhr.model_type = ? AND r.guard_name = 'web' AND r.name NOT IN ('Mobile App User')
+                        AND EXISTS (SELECT 1 FROM users u2 WHERE u2.id = mhr.model_id)) AS staff
+               FROM users",
+            [now()->startOfMonth(), User::class]
+        );
         $stats = [
-            'total'     => User::count(),
-            'thisMonth' => User::where('created_at', '>=', now()->startOfMonth())->count(),
-            'active'    => User::where('status', 'active')->count(),
-            'staff'     => User::has('roles')->count(),
+            'total'     => (int) $agg->total,
+            'thisMonth' => (int) $agg->this_month,
+            'active'    => (int) $agg->active,
+            'staff'     => (int) $agg->staff,
         ];
         $statuses = User::query()->whereNotNull('status')->distinct()->orderBy('status')->pluck('status');
 

@@ -12,6 +12,10 @@ class LoginResponse implements ContractsLoginResponse
         try{
             $user =  auth()->user();
 
+            // Prefer a portal role over the app-user role when an account holds both.
+            $roles = $user->getRoleNames();
+            $primaryRole = $roles->first(fn ($role) => $role !== 'Mobile App User') ?? $roles->first();
+
             $user_session = [
                 'details'=> [
                     'id'=> $user->id,
@@ -19,13 +23,13 @@ class LoginResponse implements ContractsLoginResponse
                     'email'=> $user->email,
                     'phone'=> $user->phone,
                     'roles'=> $user->getRoleNames(),
-                    'primary_role'=> $user->getRoleNames()[0],
+                    'primary_role'=> $primaryRole,
                 ],
                 "filters" => [],
             ];
 
             session()->put('user_session', $user_session);
-            session()->put("role", Role::findByName($user->getRoleNames()[0], "web"));
+            session()->put("role", Role::findByName($primaryRole, "web"));
             session()->put("user", $user);
 
             $user->total_web_logins = (int)$user->total_web_logins + 1;

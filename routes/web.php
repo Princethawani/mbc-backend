@@ -62,6 +62,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'),])->group(fu
     // Admin Routes
     Route::get('/super-user',  [\App\Http\Controllers\AdminController::class, 'display'])->name('super-user');
     Route::post('/super-user/create', [\App\Http\Controllers\AdminController::class, 'AddAdmin'])->name('super-user.create');
+    Route::post('/super-user/grant', [\App\Http\Controllers\AdminController::class, 'grantRole'])->name('super-user.grant');
 
     Route::get('/export-programs', [\App\Http\Controllers\CommentController::class, 'exportToExcel'])->name('export.programs');
 

@@ -8,7 +8,9 @@
     $sessionDetails = data_get(session('user_session'), 'details', []);
     $navName = $navUser->name ?? data_get($sessionDetails, 'name', 'User');
     $navEmail = $navUser->email ?? data_get($sessionDetails, 'email');
-    $navRole = ($navUser && method_exists($navUser, 'getRoleNames') ? $navUser->getRoleNames()->first() : null)
+    $navRole = ($navUser && method_exists($navUser, 'getRoleNames')
+            ? ($navUser->getRoleNames()->first(fn ($r) => $r !== 'Mobile App User') ?? $navUser->getRoleNames()->first())
+            : null)
         ?? data_get($sessionDetails, 'primary_role');
     $initials = collect(preg_split('/\s+/', trim((string) $navName)))->filter()->take(2)
         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('') ?: '?';

@@ -21,10 +21,11 @@ class CategoryController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $stats = [
-            'categories'    => Category::count(),
-            'subcategories' => SubCategory::count(),
-        ];
+        $agg = \Illuminate\Support\Facades\DB::selectOne(sprintf(
+            'SELECT (SELECT COUNT(*) FROM %s) AS categories, (SELECT COUNT(*) FROM %s) AS subcategories',
+            (new Category)->getTable(), (new SubCategory)->getTable()
+        ));
+        $stats = ['categories' => (int) $agg->categories, 'subcategories' => (int) $agg->subcategories];
 
         return view("categories.index", compact('categories', 'stats', 'search'));
     }

@@ -278,11 +278,13 @@ class NewsController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $stats = [
-            'articles'  => News::count(),
-            'comments'  => \App\Models\newsComments::whereNotNull('content')->count(),
-            'reactions' => NewsReaction::count(),
-        ];
+        $agg = \Illuminate\Support\Facades\DB::selectOne(sprintf(
+            'SELECT (SELECT COUNT(*) FROM %s) AS articles,
+                    (SELECT COUNT(*) FROM %s WHERE content IS NOT NULL) AS comments,
+                    (SELECT COUNT(*) FROM %s) AS reactions',
+            (new News)->getTable(), (new \App\Models\newsComments)->getTable(), (new NewsReaction)->getTable()
+        ));
+        $stats = ['articles' => (int) $agg->articles, 'comments' => (int) $agg->comments, 'reactions' => (int) $agg->reactions];
 
         return view("news.index", compact('newsArticles', 'stats', 'search'));
     }
