@@ -45,9 +45,6 @@ defined('NOT_DELIVERED')         || define('NOT_DELIVERED', 'not delivered');
 /* CUSTOM */
 defined('PAYMENT_API_BASE_URL')             || define('PAYMENT_API_BASE_URL', 'https://imosys.mw');
 defined('PAYMENT_API_BASE_PATH')            || define('PAYMENT_API_BASE_PATH', '/thirdparty/api/');
-defined('SMS_API_BASE_URL')                 || define('SMS_API_BASE_URL', 'https://sms.imosys.mw');
-defined('SMS_API_URI')                || define('SMS_API_URI', 'api/send');
-defined('SMS_SERVER_KEY')                   || define('SMS_SERVER_KEY', 'JBGAKHECH1MW@N0');
 defined('FIREBASE_SERVER_KEY')              || define('FIREBASE_SERVER_KEY', 'AAAAicNW570:APA91bEbN62uwiYXosDgz-_z0Sa18kVJ3JBX1a0lg7l-I4ISA3uyJvapa3WhgvnLxgMhXPLrJ0IMjLPelQUeSaphl97VAosaoIRFeU7qq7XxvruXST-LWUZgp5KY1WvN0ug6ZK5faEB6');
 
 

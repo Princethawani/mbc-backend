@@ -18,6 +18,10 @@ Route::get('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAcc
 Route::post('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'confirmAccountDeletion'])->name('confirm-account-deletion');
 Route::get('/privacy', [\App\Http\Controllers\PublicPageController::class, 'privacy']);
 
+// Mobile API documentation (Swagger UI). Staff only unless API_DOCS_PUBLIC=true; see ApiDocsController.
+Route::get('/api-docs', [\App\Http\Controllers\ApiDocsController::class, 'index'])->name('api-docs');
+Route::get('/api-docs/openapi.yaml', [\App\Http\Controllers\ApiDocsController::class, 'spec'])->name('api-docs.spec');
+
 
 /*
 |--------------------------------------------------------------------------

@@ -263,6 +263,7 @@ No email is sent when an account is created; share the sign-in details yourself,
 ## API
 
 - Routes: `routes/api.php` (Sanctum token auth).
+- Swagger / OpenAPI docs: open `/api-docs` in the portal (staff only; set `API_DOCS_PUBLIC=true` to open it to anyone, e.g. on the dev server). The spec is `docs/api/openapi.yaml`, so update it when you add or change an endpoint.
 - Postman collection: `postman/MBC-API.postman_collection.json`.
 - Sample payment requests: `Requests/payments.http`.
 

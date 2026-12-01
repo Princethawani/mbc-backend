@@ -41,6 +41,9 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    // Swagger UI at /api-docs: portal staff only unless true (e.g. dev server for the mobile team)
+    'api_docs_public' => (bool) env('API_DOCS_PUBLIC', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

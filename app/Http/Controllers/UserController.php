@@ -188,8 +188,8 @@ class UserController extends Controller
                         $channel = "sms";
 
                         try {
-                            $sms = Helper::Post(SMS_API_BASE_URL, SMS_API_URI, array(
-                                'access_key' => SMS_SERVER_KEY,
+                            $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
+                                'access_key' => config('services.sms.key'),
                                 'phone' => $phone,
                                 'message' => $mailMessage,
                             ));
@@ -386,8 +386,8 @@ class UserController extends Controller
 //             } elseif (config('mbc.otp.sms_enabled')) {
 //                 $channel = "sms";
 //                 try {
-//                     Helper::Post(SMS_API_BASE_URL, SMS_API_URI, [
-//                         'access_key' => SMS_SERVER_KEY,
+//                     Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), [
+//                         'access_key' => config('services.sms.key'),
 //                         'phone' => $phone,
 //                         'message' => $message,
 //                     ]);
@@ -951,8 +951,8 @@ public function verifyOneTimePassword(Request $request) {
                     // If it's a phone number, send OTP via SMS
                     try {
                         $smsMessage = "Your verification code is {$otp}.";
-                        $sms = Helper::Post(SMS_API_BASE_URL, SMS_API_URI, array(
-                            'access_key' => SMS_SERVER_KEY,
+                        $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
+                            'access_key' => config('services.sms.key'),
                             'phone' => $username,
                             'message' => $smsMessage,
                         ));
@@ -1483,8 +1483,8 @@ public function verifyOneTimePassword(Request $request) {
                 else {
                     # send SMS if country is Malawi or Email for International
                     $channel = "sms";
-                    $sms = Helper::Post(SMS_API_BASE_URL, SMS_API_URI, array(
-                        'access_key' => SMS_SERVER_KEY,
+                    $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
+                        'access_key' => config('services.sms.key'),
                         'phone' => $username,
                         'message' => $mailMessage,
                     ));

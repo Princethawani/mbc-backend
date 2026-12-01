@@ -1,0 +1,1314 @@
+openapi: 3.0.3
+info:
+  title: MBC Mobile API
+  version: "1.0.0"
+  description: |
+    API used by the MBC mobile apps (Android / iOS).
+
+    **Authentication.** Call `POST /login` (or `/social-login`, or `/otp-verification` after
+    registering) and send the returned `access_token` on every protected call:
+    `Authorization: Bearer <access_token>`. Click **Authorize** above to try calls here.
+
+    **Response envelope.** Almost every endpoint answers with
+    `{ "status": 1|0, "msg": "...", "data": ... }`, where `status` is `1` on success.
+    Successful calls usually return HTTP **201** (the API's `HTTP_SUCCESS`), not 200.
+
+    | HTTP | Meaning |
+    |------|---------|
+    | 201 / 200 | Success (`status: 1`) |
+    | 401 | Missing or invalid token |
+    | 404 | Record not found, e.g. username not registered |
+    | 422 | Validation failed; `data.errors` lists the fields |
+    | 424 | Request was valid but the server could not complete it (see `msg`) |
+    | 429 | Rate limit reached |
+
+    Source of truth: `routes/api.php`. Keep this file (`docs/api/openapi.yaml`) in step
+    when routes change; the Postman collection is in `postman/`.
+servers:
+  - url: /api
+    description: This server
+  - url: https://portal.mbc.mw/api
+    description: Production
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth & OTP
+  - name: User
+  - name: Streaming
+  - name: Live TV & Radio
+    description: Public, no token needed.
+  - name: Subscriptions & Payments
+  - name: App Content
+  - name: Program Comments
+  - name: TV Comments
+  - name: News
+  - name: General
+    description: Public, no token needed.
+  - name: Media Server Hooks
+    description: Called by the streaming server (nginx-rtmp), not by the apps.
+
+paths:
+  # ---------------------------------------------------------------- Auth & OTP
+  /register:
+    post:
+      tags: [Auth & OTP]
+      summary: Register
+      description: Creates a pending user and sends a one-time code (OTP). Confirm with `POST /otp-verification` (`action=registration`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, country, password]
+              properties:
+                name: { type: string, example: Test User }
+                phone: { type: string, minLength: 10, maxLength: 15, example: "+265999000000" }
+                email: { type: string, format: email, description: "Optional for country MW." }
+                dob: { type: string, format: date, example: "1995-01-01" }
+                gender: { type: string, enum: [male, female] }
+                city: { type: string, example: Blantyre }
+                country: { type: string, minLength: 2, maxLength: 4, example: MW, description: "ISO country code." }
+                password: { type: string, minLength: 4, format: password }
+                token: { type: string, description: "Firebase push token (optional)." }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /otp-verification:
+    post:
+      tags: [Auth & OTP]
+      summary: Verify OTP
+      description: On `registration` / `login` success the response carries the same token fields as `POST /login`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, code, action]
+              properties:
+                username: { type: string, description: "Email or phone used to register." }
+                code: { type: string, minLength: 6, maxLength: 6, example: "123456" }
+                action: { type: string, enum: [registration, password, login, delete] }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /otp-verification1:
+    post:
+      tags: [Auth & OTP]
+      summary: Verify OTP (password reset)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, code, action]
+              properties:
+                username: { type: string }
+                code: { type: string, minLength: 6, maxLength: 6 }
+                action: { type: string, enum: [password] }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /new-auth-otp:
+    post:
+      tags: [Auth & OTP]
+      summary: Resend OTP
+      description: Re-sends a pending code, or creates a new one. The username must match the stored email or phone exactly (`0888…` does not match `+265888…`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, action]
+              properties:
+                username: { type: string, example: "+265999000000" }
+                action: { type: string, enum: [registration, password] }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "404":
+          description: The username is not registered.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Envelope" } } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /login:
+    post:
+      tags: [Auth & OTP]
+      summary: Login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, description: "Email or phone." }
+                password: { type: string, minLength: 4, format: password }
+      responses:
+        "201":
+          description: Logged in.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/LoginData" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /social-login:
+    post:
+      tags: [Auth & OTP]
+      summary: Social login (Google)
+      description: |
+        Sign in, or sign up automatically, with a Google ID token (no OTP). If `needs_country`
+        is `true`, call `PATCH /profile/country` before letting the user in. Rate limited to 10/min.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, id_token]
+              properties:
+                provider: { type: string, enum: [google] }
+                id_token: { type: string, maxLength: 4096 }
+                latitude: { type: string, nullable: true }
+                longitude: { type: string, nullable: true }
+      responses:
+        "201":
+          description: Logged in.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/LoginData"
+                          - type: object
+                            properties:
+                              is_new_user: { type: boolean }
+                              needs_country: { type: boolean }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reset-password:
+    post:
+      tags: [Auth & OTP]
+      summary: Reset password
+      description: "**Security note:** currently resets without checking an OTP."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, new_password]
+              properties:
+                username: { type: string }
+                new_password: { type: string, minLength: 8, format: password }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /validate-token:
+    post:
+      tags: [Auth & OTP]
+      summary: Validate token
+      description: 'Checks the bearer token. Answers `{ "message": "Unauthorized" }` with 401 when it is not valid.'
+      responses:
+        "200": { description: "Token is valid." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /user:
+    get:
+      tags: [Auth & OTP]
+      summary: Current user
+      responses:
+        "200": { description: "The signed-in user." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /logout:
+    post:
+      tags: [Auth & OTP]
+      summary: Logout
+      description: Revokes the current token.
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ---------------------------------------------------------------- User
+  /get-user-profile:
+    get:
+      tags: [User]
+      summary: Get profile
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /get-user-profile2:
+    get:
+      tags: [User]
+      summary: Get profile (v2)
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /heartbeat:
+    post:
+      tags: [User]
+      summary: Heartbeat (presence)
+      description: |
+        Call every 60 s while the app is in the foreground, and once on open/resume. Updates
+        `users.last_seen_at`; a user counts as online for 120 s after a heartbeat. No body.
+        Rate limited to 10/min.
+      responses:
+        "200":
+          description: Heartbeat recorded.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          last_seen_at: { type: string, format: date-time }
+                          next_heartbeat_in: { type: integer, example: 60, description: "Seconds." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /update-profile:
+    post:
+      tags: [User]
+      summary: Update profile
+      description: |
+        All fields optional; empty fields are ignored. `gender` and `city` are only set when
+        the profile has none yet. Send as `multipart/form-data` when including `image`.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /edit/profile:
+    post:
+      tags: [User]
+      summary: Edit profile (legacy)
+      deprecated: true
+      description: Alias of `POST /update-profile`; same body and responses.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /profile/country:
+    patch:
+      tags: [User]
+      summary: Set country
+      description: 'Country gate after a Google sign-up (`needs_country: true`). Stored uppercase.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [country]
+              properties:
+                country: { type: string, minLength: 2, maxLength: 4, pattern: "^[A-Za-z]+$", example: MW }
+      responses:
+        "201":
+          description: Country saved.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          profile: { type: object }
+                          needs_country: { type: boolean, example: false }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /change-password:
+    post:
+      tags: [User]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, minLength: 4, format: password }
+                new_password: { type: string, minLength: 4, format: password }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /update-user-firebase-token:
+    post:
+      tags: [User]
+      summary: Update Firebase push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firebase_token]
+              properties:
+                firebase_token: { type: string }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /account/delete:
+    post:
+      tags: [User]
+      summary: Delete account
+      description: "**Permanently** deletes the signed-in user."
+      responses:
+        "200": { description: "Account deleted." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ---------------------------------------------------------------- Streaming
+  /get-stream-links:
+    post:
+      tags: [Streaming]
+      summary: Get stream links
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel: { type: string, example: channel_1 }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  /streams:
+    get:
+      tags: [Streaming]
+      summary: List streams
+      responses:
+        "200": { description: "Streams." }
+
+  /store-stream:
+    post:
+      tags: [Streaming]
+      summary: Store stream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url]
+              properties:
+                name: { type: string, description: "Must be unique." }
+                url: { type: string, format: uri, description: "Must be unique." }
+      responses:
+        "201": { description: "Stream stored." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /streams/{streamId}/view:
+    post:
+      tags: [Streaming]
+      summary: Record stream view
+      parameters:
+        - { name: streamId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "View recorded." }
+
+  /podcasts:
+    get:
+      tags: [Streaming]
+      summary: Podcasts
+      responses:
+        "200": { description: "Podcasts." }
+
+  /transcode:
+    post:
+      tags: [Streaming]
+      summary: Transcode live stream
+      description: Rate limited to 3/min, one job at a time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { type: string, enum: [240p, 360p, 480p, 720p, 1080p] }
+      responses:
+        "200": { description: "Transcoding started." }
+        "400": { description: "Invalid resolution." }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ---------------------------------------------------------------- Live TV & Radio (public)
+  /radio-stream:
+    get:
+      tags: [Live TV & Radio]
+      summary: Radio stream
+      security: []
+      responses:
+        "200": { description: "Radio stream details." }
+
+  /live-stream:
+    get:
+      tags: [Live TV & Radio]
+      summary: Live stream
+      security: []
+      responses:
+        "200": { description: "Live stream details." }
+
+  /livetv/stream-url:
+    get:
+      tags: [Live TV & Radio]
+      summary: Live TV stream URL
+      security: []
+      responses:
+        "200": { description: "Stream URL." }
+
+  /latest-program:
+    get:
+      tags: [Live TV & Radio]
+      summary: Latest radio program
+      security: []
+      responses:
+        "200": { description: "Latest program." }
+
+  /update-program:
+    post:
+      tags: [Live TV & Radio]
+      summary: Update live program
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                program-name: { type: string }
+      responses:
+        "200": { description: "Program updated." }
+
+  # ---------------------------------------------------------------- Subscriptions & Payments
+  /subscribe:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: Subscribe (push payment)
+      description: Sends a mobile-money payment prompt to `account_number`. Leave out `peer_identifier` to pay for yourself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentPush" }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+
+  /payment/service/push:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: Payment push (legacy)
+      deprecated: true
+      description: Alias of `POST /subscribe`; same body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentPush" }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /payment/service/provider/list:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: Payment service providers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [longitude, latitude, country]
+              properties:
+                longitude: { type: string, example: "35.0" }
+                latitude: { type: string, example: "-15.78" }
+                country: { type: string, example: MW }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /broadcast/channels/list:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: Broadcast channels
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [longitude, latitude, country_code]
+              properties:
+                longitude: { type: string, example: "35.0" }
+                latitude: { type: string, example: "-15.78" }
+                country_code: { type: string, example: MW }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /payment/service/{provider}/callback/{merchant}:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: Payment callback
+      description: Called by Airtel Money / TNM Mpamba to report a payment result. Not for the apps.
+      security: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [airtelmoney, mpamba] } }
+        - { name: merchant, in: path, required: true, schema: { type: string, example: mibawa } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - title: Airtel Money
+                  type: object
+                  properties:
+                    transaction:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        status_code: { type: string, example: TS }
+                        airtel_money_id: { type: string }
+                        message: { type: string }
+                - title: Mpamba
+                  type: object
+                  properties:
+                    external_ref: { type: string }
+                    transaction_id: { type: string }
+                    result_code: { type: integer, example: 200 }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  /payment/user/transactions:
+    post:
+      tags: [Subscriptions & Payments]
+      summary: User transactions
+      description: Your payment transactions, newest first.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  /check-user-subscription-status:
+    get:
+      tags: [Subscriptions & Payments]
+      summary: Check subscription status
+      description: Returns `paid` and the current subscription period, if any.
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  # ---------------------------------------------------------------- App Content
+  /categories-app:
+    get:
+      tags: [App Content]
+      summary: Categories
+      responses:
+        "200": { description: "Categories with their subcategories." }
+
+  /programs-info:
+    get:
+      tags: [App Content]
+      summary: Programs info
+      description: Same as `GET /categories-app`.
+      responses:
+        "200": { description: "Categories with their subcategories." }
+
+  /categories-app/{categoryId}/subcategories:
+    get:
+      tags: [App Content]
+      summary: Category subcategories
+      parameters:
+        - { name: categoryId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Subcategories." }
+
+  /subcategories-app/{subcategoryId}/programs:
+    get:
+      tags: [App Content]
+      summary: Subcategory programs
+      parameters:
+        - { name: subcategoryId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Programs." }
+
+  /programs-data:
+    get:
+      tags: [App Content]
+      summary: Programs data
+      description: All programs, newest first, with category / subcategory names.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "Paginated programs." }
+
+  /get-programs-data:
+    get:
+      tags: [App Content]
+      summary: Subcategories with programs
+      description: Subcategories that have programs, with program counts.
+      responses:
+        "200": { description: "Subcategories." }
+
+  /store-program:
+    post:
+      tags: [App Content]
+      summary: Store program (upload)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, description, category, thumbnail, video]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                category: { type: integer }
+                subcategory: { type: integer }
+                season: { type: string }
+                thumbnail: { type: string, format: binary, description: "jpeg/png/jpg/gif, max ~11 MB." }
+                video: { type: string, format: binary, description: "mp4/avi/mpeg/quicktime, max 500 MB." }
+      responses:
+        "201": { description: "Program stored." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /article:
+    get:
+      tags: [App Content]
+      summary: Articles
+      responses:
+        "200": { description: "Articles." }
+
+  /article/{id}:
+    get:
+      tags: [App Content]
+      summary: Article by id
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Article." }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /radio-adverts:
+    get:
+      tags: [App Content]
+      summary: Radio adverts
+      responses:
+        "200": { description: "Approved radio adverts." }
+
+  /promo-adverts:
+    get:
+      tags: [App Content]
+      summary: Promo adverts
+      responses:
+        "200": { description: "Approved promo adverts." }
+
+  # ---------------------------------------------------------------- Program Comments
+  /comments:
+    post:
+      tags: [Program Comments]
+      summary: Post comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [programId, content]
+              properties:
+                programId: { type: string, description: "A `live_stream_settings.programId`." }
+                content: { type: string }
+      responses:
+        "201": { description: "Comment posted." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /fetch-comments:
+    post:
+      tags: [Program Comments]
+      summary: Fetch comments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [programId]
+              properties:
+                programId: { type: string }
+      responses:
+        "200": { description: "Comments." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /comments/{commentId}:
+    delete:
+      tags: [Program Comments]
+      summary: Delete comment
+      description: Only the comment's owner or staff.
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { description: "Deleted." }
+        "403": { description: "Not your comment." }
+
+  /reply:
+    post:
+      tags: [Program Comments]
+      summary: Reply to comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commentId, content]
+              properties:
+                commentId: { type: integer }
+                content: { type: string }
+      responses:
+        "201": { description: "Reply posted." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /replies/{programId}:
+    get:
+      tags: [Program Comments]
+      summary: Comments and replies for a program
+      parameters:
+        - { name: programId, in: path, required: true, schema: { type: string } }
+        - { name: userId, in: query, schema: { type: integer }, description: "Marks the reactions made by this user." }
+      responses:
+        "200": { description: "Comments with replies." }
+
+  /reaction:
+    post:
+      tags: [Program Comments]
+      summary: React to comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commentId, reaction]
+              properties:
+                commentId: { type: integer }
+                reaction: { type: string, example: like }
+      responses:
+        "200": { description: "Reaction saved." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /reaction/status/{commentId}:
+    get:
+      tags: [Program Comments]
+      summary: My reaction status
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { description: "Reaction of the signed-in user, if any." }
+
+  /comments/{commentId}/reactions/count:
+    get:
+      tags: [Program Comments]
+      summary: Reaction count
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { description: "Counts." }
+
+  /comments/{commentId}/reactions:
+    get:
+      tags: [Program Comments]
+      summary: Reactions
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { description: "Reactions." }
+
+  # ---------------------------------------------------------------- TV Comments
+  /tv_comments:
+    post:
+      tags: [TV Comments]
+      summary: Post TV comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [programId, content]
+              properties:
+                programId: { type: string }
+                content: { type: string }
+      responses:
+        "201": { description: "Comment posted." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /tv_reaction:
+    post:
+      tags: [TV Comments]
+      summary: TV reaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, programId, parentId, reactionId]
+              properties:
+                userId: { type: integer }
+                programId: { type: string }
+                parentId: { type: integer, description: "Comment id." }
+                reactionId: { type: integer }
+      responses:
+        "200": { description: "Reaction saved." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /tv_replies/{programId}:
+    get:
+      tags: [TV Comments]
+      summary: TV comments and replies
+      parameters:
+        - { name: programId, in: path, required: true, schema: { type: string } }
+        - { name: userId, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: "Comments with replies." }
+
+  # ---------------------------------------------------------------- News
+  /news:
+    get:
+      tags: [News]
+      summary: News list
+      description: Approved news only.
+      responses:
+        "200": { description: "News." }
+
+  /news/{newsId}:
+    get:
+      tags: [News]
+      summary: News reactions by id
+      parameters:
+        - { $ref: "#/components/parameters/newsId" }
+      responses:
+        "200": { description: "Reactions for the news item." }
+
+  /news_comments:
+    post:
+      tags: [News]
+      summary: Post news comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newsId, content]
+              properties:
+                newsId: { type: integer }
+                content: { type: string }
+      responses:
+        "201": { description: "Comment posted." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /news_reaction:
+    post:
+      tags: [News]
+      summary: React to news
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newsId, reaction]
+              properties:
+                newsId: { type: integer }
+                reaction: { type: string, example: like }
+      responses:
+        "200": { description: "Reaction saved." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /news_replies/{newsId}:
+    get:
+      tags: [News]
+      summary: News comments and replies
+      parameters:
+        - { $ref: "#/components/parameters/newsId" }
+        - { name: userId, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: "Comments with replies." }
+
+  /get-news-comments:
+    post:
+      tags: [News]
+      summary: Get news comments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newsId]
+              properties:
+                newsId: { type: integer }
+      responses:
+        "200": { description: "Comments." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /news-reactions:
+    post:
+      tags: [News]
+      summary: Get news reactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newsId]
+              properties:
+                newsId: { type: integer }
+      responses:
+        "200": { description: "Reactions." }
+
+  /comment_reaction:
+    post:
+      tags: [News]
+      summary: React to news comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commentId, reaction]
+              properties:
+                commentId: { type: integer, description: "A `news_comments.id`." }
+                reaction: { type: string, example: like }
+      responses:
+        "200": { description: "Reaction saved." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /new-comments/{commentId}/reactions:
+    get:
+      tags: [News]
+      summary: News comment reaction details
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { description: "Reactions." }
+
+  # ---------------------------------------------------------------- General (public)
+  /about:
+    get:
+      tags: [General]
+      summary: About
+      security: []
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  /available-countries:
+    get:
+      tags: [General]
+      summary: Available countries
+      description: Countries for the sign-up / Google country picker (`config/countries.php`).
+      security: []
+      responses:
+        "201": { $ref: "#/components/responses/Success" }
+
+  /app-message:
+    post:
+      tags: [General]
+      summary: App messages
+      description: Latest push messages.
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel: { type: string, description: "Optional filter." }
+      responses:
+        "200": { description: "Messages." }
+
+  /register-app-installation:
+    post:
+      tags: [General]
+      summary: Register app installation
+      description: |
+        Call on every app launch. One record per device, matched on
+        `serial` + `platform` + `brand` + `model`: the first call creates it, later calls
+        refresh the versions and the last-seen time and count the launch.
+
+        Send the user's `Authorization: Bearer` token when signed in to link the device to
+        the account (it stays linked after sign-out). Without a token the call still works.
+
+        Values longer than the stored size are shortened (serial 50, platform 100, brand 30,
+        model 50, versions 20 characters). Rate limited to 10 calls/min per device.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [serial, platform, model, brand, app_version, os_version]
+              properties:
+                serial: { type: string, maxLength: 255, example: a1b2c3d4e5f6, description: "Device identifier." }
+                platform: { type: string, maxLength: 255, example: android }
+                model: { type: string, maxLength: 255, example: SM-A145F }
+                brand: { type: string, maxLength: 255, example: samsung }
+                app_version: { type: string, maxLength: 255, example: 2.1.0 }
+                os_version: { type: string, maxLength: 255, example: "14" }
+      responses:
+        "201":
+          description: Installation recorded.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          installation_id: { type: integer, example: 1532 }
+                          payload: { type: object, description: "The six fields as received (kept for older app versions)." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "424": { $ref: "#/components/responses/Failed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ---------------------------------------------------------------- Media Server Hooks
+  /publish/auth/{key}:
+    post:
+      tags: [Media Server Hooks]
+      summary: Publish auth
+      description: Allows or refuses an RTMP publish. Accepts any HTTP method; `{key}` is optional.
+      security: []
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string }, description: "Optional in the real route (`/publish/auth` also works)." }
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/StreamName" }
+      responses:
+        "200": { description: "Publish allowed." }
+        "403": { description: "Publish refused." }
+
+  /stream/live/tv:
+    post:
+      tags: [Media Server Hooks]
+      summary: Live TV check
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/StreamName" }
+      responses:
+        "200": { description: "OK." }
+
+  /live/start:
+    post:
+      tags: [Media Server Hooks]
+      summary: Live start
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/StreamName" }
+      responses:
+        "200": { description: "OK." }
+
+  /live/end:
+    post:
+      tags: [Media Server Hooks]
+      summary: Live end
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/StreamName" }
+      responses:
+        "200": { description: "OK." }
+
+  /stream/test:
+    post:
+      tags: [Media Server Hooks]
+      summary: Stream test
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/StreamName" }
+      responses:
+        "200": { description: "OK." }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The `access_token` from `POST /login` (without the "Bearer " prefix).
+
+  parameters:
+    commentId:
+      name: commentId
+      in: path
+      required: true
+      schema: { type: integer }
+    newsId:
+      name: newsId
+      in: path
+      required: true
+      schema: { type: integer }
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        status: { type: integer, enum: [0, 1], description: "1 = success, 0 = failure." }
+        msg: { type: string }
+        data: { description: "Payload; shape depends on the endpoint." }
+
+    LoginData:
+      type: object
+      properties:
+        access_token: { type: string, example: "12|q8Zx…" }
+        token_type: { type: string, example: Bearer }
+        session_token: { type: string, example: "Bearer 12|q8Zx…", description: "Ready-made Authorization header value." }
+        role_type: { type: string }
+        headers: { type: object }
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string, pattern: '^\+?[0-9\s\-()]{9,20}$', description: "Must not belong to another account." }
+        email: { type: string, format: email, maxLength: 255, description: "Must not belong to another account." }
+        country: { type: string, minLength: 2, maxLength: 4, pattern: "^[A-Za-z]+$" }
+        gender: { type: string, enum: [male, female] }
+        city: { type: string }
+        dob: { type: string, format: date }
+        image: { type: string, format: binary, description: "jpeg/png/jpg/gif, max 2 MB." }
+
+    PaymentPush:
+      type: object
+      required: [channel, account_number, amount, duration, period_type]
+      properties:
+        channel: { type: string, enum: [airtel-money, mpamba] }
+        account_number: { type: string, example: "+265999000000" }
+        amount: { type: string, example: "100.00" }
+        duration: { type: number, example: 1 }
+        period_type: { type: string, enum: [months, week] }
+        peer_identifier: { type: string, description: "Email / phone of the user to subscribe on behalf of." }
+
+    StreamName:
+      type: object
+      properties:
+        name: { type: string, description: "Stream key." }
+
+  responses:
+    Success:
+      description: Success (`status` = 1).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+    ValidationError:
+      description: Validation failed; `data.errors` maps each field to its messages.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Envelope"
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      errors:
+                        type: object
+                        additionalProperties: { type: array, items: { type: string } }
+    Failed:
+      description: The server could not complete the request; `msg` says why.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+    NotFound:
+      description: Not found.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+    Unauthenticated:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string, example: Unauthenticated. }
+    TooManyRequests:
+      description: Rate limit reached; retry after the `Retry-After` header.

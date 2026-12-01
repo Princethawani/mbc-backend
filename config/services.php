@@ -36,4 +36,11 @@ return [
         'client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('GOOGLE_CLIENT_IDS', ''))))),
     ],
 
+    // SMS gateway (Imosys) for OTP texts. The key is a secret: set it in .env only.
+    'sms' => [
+        'base_url' => env('SMS_API_BASE_URL', 'https://sms.imosys.mw'),
+        'uri'      => env('SMS_API_URI', 'api/send'),
+        'key'      => env('SMS_API_KEY'),
+    ],
+
 ];
