@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME') . ": System Permissions")
+@section('title', config('app.name') . ": System Permissions")
 
 @section('vendor-css')
     <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />

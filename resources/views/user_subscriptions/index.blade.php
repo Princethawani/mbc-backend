@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Subscriptions")
+@section('title', config('app.name').": Subscriptions")
 
 @section('vendor-css')
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables.bootstrap5.css">

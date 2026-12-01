@@ -170,7 +170,6 @@ return [
         Propaganistas\LaravelDisposableEmail\DisposableEmailServiceProvider::class,
         // IdeHelper and Debugbar are dev-only packages; they register themselves via
         // package auto-discovery when installed. Listing them here breaks `composer install --no-dev`.
-//        Biscolab\ReCaptcha\ReCaptchaServiceProvider::class,
         /*
          * Application Service Providers...
          */
@@ -226,7 +225,6 @@ return [
         'Password' => Illuminate\Support\Facades\Password::class,
         'Queue' => Illuminate\Support\Facades\Queue::class,
         'RateLimiter' => Illuminate\Support\Facades\RateLimiter::class,
-        'ReCaptcha' => Biscolab\ReCaptcha\Facades\ReCaptcha::class,
         'Redirect' => Illuminate\Support\Facades\Redirect::class,
         // 'Redis' => Illuminate\Support\Facades\Redis::class,
         'Request' => Illuminate\Support\Facades\Request::class,

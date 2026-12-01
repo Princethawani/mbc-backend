@@ -50,10 +50,10 @@ class AirtelMoneyHelper extends PaymentsHelper
         try {
             // Try to get Authentication code
             try {
-                $id = env('AIRTEL_MONEY_ID');
-                $password= env('AIRTEL_MONEY_SECRET');
-                $authURL = env('AIRTEL_MONEY_AUTH_URL');
-                $pushURL = env('AIRTEL_MONEY_PUSH_URL');
+                $id = config('mbc.payments.airtel.id');
+                $password= config('mbc.payments.airtel.secret');
+                $authURL = config('mbc.payments.airtel.auth_url');
+                $pushURL = config('mbc.payments.airtel.push_url');
 
                 $authHeader = [
                     'Accept'=> 'application/json',

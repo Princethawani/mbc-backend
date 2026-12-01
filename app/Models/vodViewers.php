@@ -11,6 +11,6 @@ class vodViewers extends Model
     protected  $table = "vod_viewers";
 
     public  function  program() {
-        return $this->belongsTo(program::class, 'programId');
+        return $this->belongsTo(Program::class, 'programId');
     }
 }

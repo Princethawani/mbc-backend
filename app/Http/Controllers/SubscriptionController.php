@@ -77,7 +77,7 @@ class SubscriptionController extends Controller
             try {
                 switch (trim($channel)) {
                     case "airtel-money":
-                        $sandbox = env('AIRTEL_MONEY_SANDBOX');
+                        $sandbox = config('mbc.payments.airtel.sandbox');
                         $paymentRequest = AirtelMoneyHelper::PushPayment(
                             $account,
                             $amount,
@@ -87,7 +87,7 @@ class SubscriptionController extends Controller
                         $currency = AirtelMoneyHelper::$currency;
                         break;
                     case "mpamba":
-                        $sandbox = env('MPAMBA_SANDBOX');
+                        $sandbox = config('mbc.payments.mpamba.sandbox');
                         $paymentRequest = MpambaHelper::PushPayment(
                             $account,
                             $amount,

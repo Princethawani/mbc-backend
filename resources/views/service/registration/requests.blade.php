@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').': Service Provider Registration Requests')
+@section('title', config('app.name').': Service Provider Registration Requests')
 
 @section('vendor-css')
     <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />

@@ -68,19 +68,19 @@ class PaymentController extends Controller
         $scope = UserSession::RegisteredInMalawi($user) ? "MW" : "INTERNATIONAL";
 
         $ignore = "";
-        if(env('VISA_DISABLED')){
+        if(config('mbc.payments.visa_disabled')){
             $ignore = "/VISA";
         }
 
-        if(env('AIRTEL_MONEY_DISABLED')){
+        if(config('mbc.payments.airtel.disabled')){
             $ignore = empty($ignore) ?  "/Airtel Money" : "{$ignore}-Airtel Money";
         }
 
-        if(env('MPAMBA_DISABLED')){
+        if(config('mbc.payments.mpamba.disabled')){
             $ignore = empty($ignore) ?  "/Mpamba" : "{$ignore}-Mpamba";
         }
 
-        if(env('PAYSTACK_DISABLED')){
+        if(config('mbc.payments.paystack_disabled')){
             $ignore = empty($ignore) ?  "/Paystack" : "{$ignore}-Paystack";
         }
 

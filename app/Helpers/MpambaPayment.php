@@ -15,9 +15,9 @@ class MpambaPayment
 
   public static function initialize()
   {
-    self::$wallet = env('MPAMBA_API_CALLER');
-    self::$password = env('MPAMBA_ACCESS_TOKEN');
-    self::$baseURL = env('MPAMBA_PUSH_URL');
+    self::$wallet = config('mbc.payments.mpamba.api_caller');
+    self::$password = config('mbc.payments.mpamba.access_token');
+    self::$baseURL = config('mbc.payments.mpamba.push_url');
   } // end initialize
 
   public static function authenticate()

@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -11,9 +12,13 @@ use Illuminate\Queue\SerializesModels;
  * Sent when someone gets a portal (staff) account or a portal role is added to
  * their existing app account. Contains a one-time "set your password" link.
  */
-class StaffWelcome extends Mailable
+class StaffWelcome extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    /** Retries if the mail server is briefly unavailable (queued; sent by the queue worker). */
+    public $tries = 3;
+    public $backoff = 60;
 
     /** What each portal role can do, in plain words. */
     public const ROLE_DESCRIPTIONS = [

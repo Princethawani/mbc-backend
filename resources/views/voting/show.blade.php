@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": voting")
+@section('title', config('app.name').": voting")
 
 @section('vendor-css')
     {{-- add css links used in current page--}}

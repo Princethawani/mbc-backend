@@ -17,7 +17,7 @@ class ProgramView extends Model
     // Relationship with Stream model
     public function program()
     {
-        return $this->belongsTo(program::class);
+        return $this->belongsTo(Program::class);
     }
 
     // Relationship with User model

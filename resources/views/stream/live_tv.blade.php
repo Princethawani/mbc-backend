@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', env('APP_NAME').'| Form')
+@section('title', config('app.name').'| Form')
 
 @section('vendor-css')
     <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />

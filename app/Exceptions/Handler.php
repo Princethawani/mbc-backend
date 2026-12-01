@@ -34,9 +34,10 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
-        //$this->reportable(function (Throwable $e) {
-            //
-	//});
+        // Email unexpected errors to ERROR_ALERT_EMAILS (throttled); normal logging still happens.
+        $this->reportable(function (Throwable $e) {
+            \App\Services\ErrorAlerts::notify($e);
+        });
 
 	$this->renderable(function(Exception $e, $request) {
             return $this->handleException($request, $e);

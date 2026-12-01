@@ -18,6 +18,8 @@ class EnsurePortalStaff
 
         if ($user && !AuditLog::isStaff($user)) {
             auth('web')->logout();
+            // The default guard (sanctum) caches the user for this request: drop it too.
+            auth()->forgetGuards();
             if ($request->hasSession()) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

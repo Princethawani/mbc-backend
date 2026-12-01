@@ -1,6 +1,6 @@
 @extends('layouts.base')
 
-@section('title', env('APP_NAME') . ": System Roles List")
+@section('title', config('app.name') . ": System Roles List")
 @section('content')
     <!-- Layout wrapper -->
     <div class="layout-wrapper layout-navbar-full layout-horizontal layout-without-menu">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Staff Accounts")
+@section('title', config('app.name').": Staff Accounts")
 
 @section('page-css')
     <style>

@@ -33,6 +33,8 @@ class FeedMonitorTest extends TestCase
         $this->admin = new User();
         $this->admin->forceFill(['name' => 'Admin', 'email' => 'fm-' . strtolower(Str::random(8)) . '@example.com',
             'password' => bcrypt('x'), 'country' => 'MW', 'city' => 'B', 'status' => ACTIVE, 'role' => 1])->save();
+        $this->seedRoles();
+        $this->admin->assignRole('Super Admin'); // portal routes require a staff role
 
         $this->actingAs($this->admin)->withSession(['user_session' => ['details' => [
             'id' => $this->admin->id, 'name' => 'Admin', 'email' => $this->admin->email, 'phone' => null,

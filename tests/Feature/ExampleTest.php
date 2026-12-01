@@ -14,8 +14,7 @@ class ExampleTest extends TestCase
      */
     public function test_example()
     {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
+        // "/" sends visitors to the dashboard (which then asks them to sign in)
+        $this->get('/')->assertRedirect('dashboard');
     }
 }

@@ -16,7 +16,7 @@ class SubscriptionHelper
      */
     public static function UserHasActiveSubscription(User $user)
     {
-        if(!env('SUBSCRIPTION_ENABLED')) {
+        if(!config('mbc.subscription_enabled')) {
             return true;
         }
 

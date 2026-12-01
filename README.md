@@ -62,9 +62,23 @@ All settings live in `.env`. **Never commit `.env`**; it holds database, mail an
 |---|---|
 | `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL` | Standard Laravel. Use `APP_DEBUG=false` on any shared server. |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection |
-| `CACHE_DRIVER`, `SESSION_DRIVER`, `SESSION_LIFETIME`, `QUEUE_CONNECTION` | Currently `file` / `file` / `sync` |
-| `MAIL_*` | SMTP used for password-reset emails and account-deletion confirmations |
-| `LOG_CHANNEL`, `LOG_LEVEL` | Logging (`storage/logs/laravel.log`) |
+| `CACHE_DRIVER` | `redis` recommended (`file` works) |
+| `SESSION_DRIVER`, `SESSION_LIFETIME` | `file` is fine on a single server |
+| `QUEUE_CONNECTION` | **`redis` recommended**: emails and live events go to the background worker (`mbc-dev-queue`). `sync` = done during the request |
+| `MAIL_*` | SMTP for password resets, welcome, approval and error-alert emails |
+| `DASHBOARD_CACHE_MINUTES` | How long Dashboard figures are cached (default `5`; `0` = no cache). "Refresh now" on the Dashboard rebuilds them |
+
+### Logs and error alerts
+
+| Variable | Purpose |
+|---|---|
+| `LOG_CHANNEL` | Keep `stack` |
+| `LOG_STACK` | `daily` (default): one file per day, `storage/logs/laravel-YYYY-MM-DD.log`. Add `,slack` to also post errors to Slack |
+| `LOG_DAYS` | Days of log files kept (default `14`) |
+| `LOG_LEVEL` | `info` recommended in production (`debug` is very chatty) |
+| `ERROR_ALERT_EMAILS` | Comma-separated addresses that get an email for every unexpected error (500s, failed jobs…). Not for 404/403/validation |
+| `ERROR_ALERT_THROTTLE_MINUTES` | The same error is emailed at most once per this many minutes (default `30`) |
+| `LOG_SLACK_WEBHOOK_URL`, `LOG_SLACK_LEVEL` | Slack incoming-webhook URL and minimum level (default `error`) when `LOG_STACK` includes `slack` |
 
 ### Real-time broadcasting
 
@@ -113,22 +127,49 @@ php artisan media:migrate-to-s3             # copy to S3 and update the URLs (lo
 
 The payment and Firebase variables are read by the code but may be missing from a fresh `.env`. Set them before enabling payments or push notifications on a new server.
 
-> **Don't run `php artisan config:cache` or `route:cache`.** Views call `env()` directly, which returns empty once config is cached (titles and branding disappear), and some routes are closures, which `route:cache` can't handle.
+> **Config and routes can be cached** (`php artisan optimize`). All `.env` values are read in `config/` (app-specific ones in `config/mbc.php`); code uses `config()`, never `env()`. **After editing `.env` on a server, run `php artisan optimize` again**, otherwise the old values stay in use.
 
 ---
 
-## Deploying (server with pm2 + nginx)
+## Deploying (nginx + PHP-FPM, pm2 for background processes)
 
-The server runs the app with PHP's built-in server on `127.0.0.1:5000` under pm2. nginx forwards `/mbc-dev-backend/` to it (see `deploy/nginx/mbc-dev.conf`).
+Production runs on **EC2 with RDS**. nginx serves the app through **PHP-FPM**; pm2 only runs the background processes (queue worker, echo server).
 
-**First time:**
+| Piece | Config |
+|---|---|
+| PHP-FPM pool (workers, 512 MB uploads, 300 s timeouts) | `deploy/php-fpm/mbc-backend.conf` |
+| nginx, own domain (e.g. portal.mbc.mw) | `deploy/nginx/portal-fpm.conf` |
+| nginx, dev server under `/mbc-dev-backend/` | `deploy/nginx/mbc-dev-fpm.conf` |
+| Queue worker + echo server | `deploy/pm2/ecosystem.config.js` (`mbc-dev-queue`, `mbc-dev-echo`) |
+
+**First time (Ubuntu; use the server's PHP version, 8.2+):**
 
 ```bash
-sudo apt install -y redis-server && sudo systemctl enable --now redis-server
-composer install --no-dev --optimize-autoloader
+# PHP-FPM + extensions, Redis
+sudo apt install -y php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl \
+                    php8.3-gd php8.3-zip php8.3-bcmath php8.3-intl redis-server
+sudo systemctl enable --now redis-server
+
+# App in /var/www/mbc-backend, owned by the PHP-FPM user (www-data can't read /root)
+sudo mkdir -p /var/www && sudo git clone <repo-url> /var/www/mbc-backend
+cd /var/www/mbc-backend
+sudo -u www-data composer install --no-dev --optimize-autoloader   # or run as root, then chown
+# create .env (see Configuration), then:
+sudo chown -R www-data:www-data /var/www/mbc-backend
+sudo chmod -R ug+rwX storage bootstrap/cache
+
+# PHP-FPM pool
+sudo cp deploy/php-fpm/mbc-backend.conf /etc/php/8.3/fpm/pool.d/
+sudo systemctl restart php8.3-fpm
+
+# nginx (pick the file for this server; see the comments at the top of each)
+sudo cp deploy/nginx/portal-fpm.conf /etc/nginx/sites-available/mbc-portal
+sudo ln -s /etc/nginx/sites-available/mbc-portal /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# background processes
 npm ci --prefix deploy/echo-server
-# create .env (see Configuration)
-pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-backend
+pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-queue
 pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-echo
 pm2 save
 ```
@@ -139,23 +180,26 @@ pm2 save
 composer install --no-dev --optimize-autoloader
 php artisan migrate:status              # run `php artisan migrate --force` only if something is pending
 php artisan optimize:clear
+php artisan optimize                    # caches config + routes (re-run after any .env change)
 php artisan view:cache
 npm ci --prefix deploy/echo-server      # only if deploy/echo-server changed
-pm2 restart mbc-dev-backend mbc-dev-echo
+sudo systemctl reload php8.3-fpm        # pick up new code
+pm2 restart mbc-dev-queue mbc-dev-echo  # workers keep old code in memory until restarted
 ```
 
-If the server's default `php` is older than 8.2: `PHP_BIN=/usr/bin/php8.3 pm2 restart mbc-dev-backend --update-env`.
+**Moving an existing server from the built-in server (pm2 `mbc-dev-backend` on :5000) to PHP-FPM:** set up the pool and the nginx file above, swap the nginx include (for the dev server: `mbc-dev-fpm.conf` instead of the backend part of `mbc-dev.conf`), reload nginx, check the site, then `pm2 delete mbc-dev-backend && pm2 save`. To roll back, restore the old include and `pm2 start … --only mbc-dev-backend`.
 
-Make sure the user pm2 runs as can write to `storage/` and `bootstrap/cache/`.
+The scheduler (HLS jobs, log clean-up) needs cron: `* * * * * cd /var/www/mbc-backend && php artisan schedule:run >> /dev/null 2>&1`.
+
+**Logs:** `storage/logs/laravel-YYYY-MM-DD.log` (old days are deleted automatically), PHP-FPM errors in `/var/log/php-fpm-mbc-backend.error.log`, slow requests (>10 s) in `/var/log/php-fpm-mbc-backend.slow.log`, workers via `pm2 logs`. A large old `storage/logs/laravel.log` from before daily logs can be compressed or deleted.
 
 pm2 apps defined in `deploy/pm2/ecosystem.config.js`:
 
 | App | What it runs | When needed |
 |---|---|---|
-| `mbc-dev-backend` | Laravel on `127.0.0.1:5000` | Always |
+| `mbc-dev-queue` | `artisan queue:work` | When `QUEUE_CONNECTION=redis` (recommended) |
 | `mbc-dev-echo` | `laravel-echo-server` on port 6002 | When `BROADCAST_DRIVER=redis` |
-| `mbc-dev-queue` | `artisan queue:work` | Only if `QUEUE_CONNECTION` isn't `sync` |
-
+| `mbc-dev-backend` | PHP's built-in server on `127.0.0.1:5000` | **Legacy**: only if not using PHP-FPM |
 ---
 
 ## Real-time events
@@ -248,11 +292,21 @@ deploy/                      nginx, pm2, echo-server and S3 (IAM policy, CORS) c
 php artisan test
 ```
 
-`phpunit.xml` doesn't set a test database, so tests run against the database in `.env`. Point them at a disposable database before running, never production.
+Tests run against a **throwaway local MySQL database `mbc_testing`** (127.0.0.1:3306, root/password), never your real one: `RefreshDatabase` drops every table. `phpunit.xml` forces the database name and safe settings (array mail/cache, sync queue, no SMS), and `tests/TestCase.php` refuses to run unless the database is local and named `*_testing`. The structure comes from `database/schema/mysql-schema.sql` (loaded automatically); regenerate it if tables change outside migrations.
 
+Quick local database:
+
+```bash
+docker run -d --name mbc-test-mysql -e MYSQL_ROOT_PASSWORD=password -e MYSQL_DATABASE=mbc_testing -p 127.0.0.1:3306:3306 mysql:8.0
+```
+
+Different host/port? Copy `phpunit.xml` to `phpunit.local.xml` (git-ignored), change `DB_HOST`/`DB_PORT` (add `force="true"`), and run `vendor/bin/phpunit -c phpunit.local.xml`.
+
+**CI:** `.github/workflows/tests.yml` runs the suite on every push and pull request (GitHub Actions, PHP 8.2, MySQL 8 service).
+
+What's covered includes: role-based access to every portal area, staff-only sign-in, DELETE-only deletes, the approval workflow end to end (incl. app API visibility and emails), media storage (local and S3), the activity log, OTP codes never returned by the API, Dashboard caching and error alerts.
 ---
 
 ## Known issues
 
-- The Dashboard runs ~75 queries per load; caching its numbers would make it much faster.
 - `config/recaptcha.php` and the `RECAPTCHA_*` variables are leftovers; the reCAPTCHA package isn't installed.

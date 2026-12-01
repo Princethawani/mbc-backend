@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Activity Log")
+@section('title', config('app.name').": Activity Log")
 
 @section('page-css')
     <style>

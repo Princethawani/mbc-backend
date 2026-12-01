@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', env('APP_NAME'). ": Permissions Assigment Page")
+@section('title', config('app.name'). ": Permissions Assigment Page")
 
 
 

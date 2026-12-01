@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\AlertMessage;
 use App\Models\payment;
-use App\Models\program;
+use App\Models\Program;
 use App\Models\Comment;
 use App\Models\radioComments;
 use App\Models\tvStreams;
@@ -30,14 +30,34 @@ class DashboardController extends Controller
         $this->userSubscriptionsTable = DB::table('aa_user_subscriptions');
     }
 
+    /**
+     * Dashboard. Its ~75 queries are cached for DASHBOARD_CACHE_MINUTES (default 5);
+     * "?refresh=1" rebuilds them now.
+     */
     public function index(Request $request) {
+        $minutes = max(0, (int) config('mbc.dashboard_cache_minutes', 5));
+        $key = 'dashboard.data.v1';
+
+        if ($request->boolean('refresh') || $minutes === 0) {
+            \Illuminate\Support\Facades\Cache::forget($key);
+        }
+
+        $data = $minutes === 0
+            ? $this->buildDashboardData()
+            : \Illuminate\Support\Facades\Cache::remember($key, now()->addMinutes($minutes), fn () => $this->buildDashboardData());
+
+        return view("dashboard.index", $data);
+    }
+
+    /** All dashboard numbers (expensive: many queries). */
+    private function buildDashboardData(): array {
         // users
         $totalUsers = User::count();
-        $totalPrograms = program::count();
+        $totalPrograms = Program::count();
 
         // Top cards
         $newUsersThisMonth = User::where('created_at', '>=', now()->startOfMonth())->count();
-        $newProgramsThisMonth = program::where('created_at', '>=', now()->startOfMonth())->count();
+        $newProgramsThisMonth = Program::where('created_at', '>=', now()->startOfMonth())->count();
         $streamsCount = DB::table('streams')->count();
         $subscribedUsers = payment::count();
         $unsubscribedUsers = $totalUsers - $subscribedUsers;
@@ -136,7 +156,7 @@ class DashboardController extends Controller
         // Get the latest live tv comment
         $latestProgram = TvStreamPrograms::latest()->first();
 
-        $programId = $latestProgram->id;
+        $programId = optional($latestProgram)->id;
 
         // Count the comments for the programId of the latest live tv comment
         $tvCommentCount = TV_Comments::where('programId', $programId)->count();
@@ -147,9 +167,9 @@ class DashboardController extends Controller
             ->count();
 
         // Get the latest live stream
-        $latestRadioProgram = program::latest()->first();
+        $latestRadioProgram = Program::latest()->first();
 
-        $radioProgramId = $latestRadioProgram->id;
+        $radioProgramId = optional($latestRadioProgram)->id;
 //        dd($radioProgramId);
 
         // Count the comments for the programId of the latest live stream comment
@@ -170,7 +190,6 @@ class DashboardController extends Controller
         if ($latestTvView) {
             $tvViewProgramId = $latestTvView->programId;
             $tvViewsCount = tv_stream::where('programId', $tvViewProgramId)->count();
-            dd($tvViewsCount);
         } else {
             $tvViewsCount = 0;
         }
@@ -200,8 +219,9 @@ class DashboardController extends Controller
         );
 
         $data = array_merge($data, $this->managementAnalytics());
+        $data['dashboardGeneratedAt'] = now();
 
-        return view("dashboard.index", $data);
+        return $data;
     }
 
 

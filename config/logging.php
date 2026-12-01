@@ -50,7 +50,8 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            // "daily" = one file per day, old ones deleted after LOG_DAYS. Add ",slack" to also post errors to Slack.
+            'channels' => array_filter(array_map('trim', explode(',', env('LOG_STACK', 'daily')))),
             'ignore_exceptions' => false,
         ],
 
@@ -64,7 +65,7 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => 14,
+            'days' => (int) env('LOG_DAYS', 14),
         ],
 
         'slack' => [
@@ -72,7 +73,7 @@ return [
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => 'Laravel Log',
             'emoji' => ':boom:',
-            'level' => env('LOG_LEVEL', 'critical'),
+            'level' => env('LOG_SLACK_LEVEL', 'error'), // only errors, even when LOG_LEVEL=debug
         ],
 
         'papertrail' => [

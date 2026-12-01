@@ -39,24 +39,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')->get('user', function (Request $request) {
-    return $request->user();
-});
+Route::middleware('auth:sanctum')->get('user', [\App\Http\Controllers\SessionController::class, 'user']);
 
-Route::post('validate-token', function (Request $request) {
-    $user = Auth::guard('sanctum')->user();
-
-    if ($user) {
-        return response()->json([
-            'id'                 => $user->id,
-            'name'               => $user->name,
-            'email'              => $user->email,
-            'profile_photo_path' => $user->profile_photo_path ?? asset('default-user.png'),
-        ]);
-    }
-
-    return response()->json(['message' => 'Unauthorized'], 401);
-});
+Route::post('validate-token', [\App\Http\Controllers\SessionController::class, 'validateToken']);
 
 /*
 |--------------------------------------------------------------------------

@@ -29,6 +29,8 @@ class DashboardOnlineUsersTest extends TestCase
     {
         DB::table('users')->update(['last_seen_at' => null]);
         $admin = $this->makeUser('Admin');
+        $this->seedRoles();
+        $admin->assignRole('Super Admin'); // portal routes require a staff role
         $this->makeUser('Online <b>Alice</b>', now()->subSeconds(30));
         $this->makeUser('Stale Bob', now()->subMinutes(10));
 
@@ -53,6 +55,8 @@ class DashboardOnlineUsersTest extends TestCase
     public function test_dashboard_page_renders_online_card()
     {
         $admin = $this->makeUser('Admin');
+        $this->seedRoles();
+        $admin->assignRole('Super Admin'); // portal routes require a staff role
 
         // Same session data LoginResponse puts in place on a real web login
         $session = ['user_session' => ['details' => [

@@ -19,3 +19,6 @@ yarn-error.log
 # laravel-echo-server (deploy/echo-server)
 /deploy/echo-server/node_modules
 laravel-echo-server.lock
+
+# local test settings (e.g. a different MySQL port)
+phpunit.local.xml

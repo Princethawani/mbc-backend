@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Reports")
+@section('title', config('app.name').": Reports")
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />

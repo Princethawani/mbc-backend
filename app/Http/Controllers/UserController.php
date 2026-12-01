@@ -50,7 +50,7 @@ class UserController extends Controller
     private function otpPageData($otp): array
     {
         $data = ['next_page' => 'otp-page', 'autofill' => false];
-        if (app()->environment('local') && filter_var(env('OTP_RETURN_IN_RESPONSE', false), FILTER_VALIDATE_BOOLEAN)) {
+        if (app()->environment('local') && filter_var(config('mbc.otp.return_in_response', false), FILTER_VALIDATE_BOOLEAN)) {
             $data['otp'] = (string) $otp;
             $data['autofill'] = true;
         }
@@ -84,7 +84,7 @@ class UserController extends Controller
 
         DB::beginTransaction();
         try {
-            if(env("DENY_ACCESS")) {
+            if(config('mbc.deny_access')) {
                 throw new Exception("Registration Failed.");
             }
 
@@ -92,7 +92,7 @@ class UserController extends Controller
             # Restrict email if country is not Malawi
             $country = trim($request->country);
 
-            if(strtolower($country) !== "mw" && empty($request->email) && env('FORCE_INTERNATIONAL_USER_EMAIL')) {
+            if(strtolower($country) !== "mw" && empty($request->email) && config('mbc.force_international_user_email')) {
                 throw new Exception("Please enter your email is required");
             }
 
@@ -168,7 +168,7 @@ class UserController extends Controller
 
                 $mailMessage = "Your verification code is {$otp}, this can only be used once.";
 
-                if($usernameColumn === "email" && env('OTP_EMAIL_ENABLED')) {
+                if($usernameColumn === "email" && config('mbc.otp.email_enabled')) {
                     $channel = "email";
                     $mailView = "emails.pincode";
                     $mailSubject = "MBC Verification Code";
@@ -182,7 +182,7 @@ class UserController extends Controller
                 }
                 else {
 
-                    if(env('OTP_SMS_ENABLED'))
+                    if(config('mbc.otp.sms_enabled'))
                     {
                         # send SMS if country is Malawi or Email for International
                         $channel = "sms";
@@ -200,7 +200,7 @@ class UserController extends Controller
                     }
                 }
 
-                if(env('OTP_IN_APP_ENABLED') && !empty($firebase_token)){
+                if(config('mbc.otp.in_app_enabled') && !empty($firebase_token)){
                     $jsonNotification = json_encode([]); #empty for now
                     try {
                         Helper::PushFirebaseNotification(
@@ -303,14 +303,14 @@ class UserController extends Controller
 
 //     DB::beginTransaction();
 //     try {
-//         if (env("DENY_ACCESS")) {
+//         if (config('mbc.deny_access')) {
 //             throw new Exception("Registration Failed.");
 //         }
 
 //         $otpCode = 123456;
 //         $country = trim($request->country);
 
-//         if (strtolower($country) !== "mw" && empty($request->email) && env('FORCE_INTERNATIONAL_USER_EMAIL')) {
+//         if (strtolower($country) !== "mw" && empty($request->email) && config('mbc.force_international_user_email')) {
 //             throw new Exception("Please enter your email.");
 //         }
 
@@ -371,7 +371,7 @@ class UserController extends Controller
 
 //             $message = "Your verification code is {$otp}, this can only be used once.";
 
-//             if ($usernameColumn === "email" && env('OTP_EMAIL_ENABLED')) {
+//             if ($usernameColumn === "email" && config('mbc.otp.email_enabled')) {
 //                 $channel = "email";
 //                 try {
 //                     Mail::to($user->email)->send(new MailSender(
@@ -383,7 +383,7 @@ class UserController extends Controller
 //                 } catch (Exception $exception) {
 //                     throw new Exception("Failed to send email. Check email settings or contact support.");
 //                 }
-//             } elseif (env('OTP_SMS_ENABLED')) {
+//             } elseif (config('mbc.otp.sms_enabled')) {
 //                 $channel = "sms";
 //                 try {
 //                     Helper::Post(SMS_API_BASE_URL, SMS_API_URI, [
@@ -396,7 +396,7 @@ class UserController extends Controller
 //                 }
 //             }
 
-//             if (env('OTP_IN_APP_ENABLED') && !empty($firebase_token)) {
+//             if (config('mbc.otp.in_app_enabled') && !empty($firebase_token)) {
 //                 try {
 //                     Helper::PushFirebaseNotification(
 //                         FIREBASE_SERVER_KEY,
@@ -936,7 +936,7 @@ public function verifyOneTimePassword(Request $request) {
 
                 $mailMessage = "Your verification code is {$otp}, this can only be used once.";
 
-                if ($isEmail && env('OTP_EMAIL_ENABLED')) {
+                if ($isEmail && config('mbc.otp.email_enabled')) {
                     // Send OTP to email
                     $mailView = "emails.pincode";
                     $mailSubject = "MBC Verification Code";
@@ -947,7 +947,7 @@ public function verifyOneTimePassword(Request $request) {
                     } catch (Exception $exception) {
                         throw new Exception("We failed to send you an email, check your email settings and try again later or contact support.");
                     }
-                } elseif (!$isEmail && env('OTP_SMS_ENABLED')) {
+                } elseif (!$isEmail && config('mbc.otp.sms_enabled')) {
                     // If it's a phone number, send OTP via SMS
                     try {
                         $smsMessage = "Your verification code is {$otp}.";
@@ -992,100 +992,6 @@ public function verifyOneTimePassword(Request $request) {
         }
     }
 
-
-    public function resendOneTimePassword2(Request $request)
-    {
-        $validationRules = [
-            'action'   => 'required|string|in:registration,password',
-            'username' => 'required|string', 
-        ];
-
-        // Validate request data
-        $validator = Validator::make($request->all(), $validationRules);
-        if ($validator->fails()) {
-            $validation_error = Helper::FirstValidationError($validator->errors()->toArray());
-            return Helper::APIResponse(0, "Request Failed; {$validation_error}", HTTP_UNPROCESSABLE, ['errors' => $validator->errors()]);
-        }
-
-        DB::beginTransaction();
-        try {
-            $username = $request->username;
-            $action = $request->action;
-
-            // Check if the username is an email or phone number
-            $isEmail = filter_var($username, FILTER_VALIDATE_EMAIL); // Determine if username is an email
-
-            // Check if there is an existing pending OTP for the given username and action
-            $existingOtp = Pincode::where('username', $username)
-                ->where('status', PENDING)
-                ->where('action', $action)
-                ->first();
-
-            // If an OTP already exists and is still pending, resend it
-            if ($existingOtp) {
-                $otp = $existingOtp->code; // Reuse the existing OTP if still valid
-            } else {
-                // Generate a new OTP if none exists or the old one has expired
-                $otp1 = Helper::GenerateUniqueNumber(100, 999);
-                $otp2 = Helper::GenerateUniqueNumber(100, 999);
-                $otp = "{$otp1}{$otp2}";
-
-                $mailMessage = "Your verification code is {$otp}, this can only be used once.";
-
-                if ($isEmail && env('OTP_EMAIL_ENABLED')) {
-                    // Send OTP to email
-                    $mailView = "emails.pincode";
-                    $mailSubject = "MBC Verification Code";
-                    $mailSalutation = "Dear User";
-                    try {
-                        // Send the OTP email
-                        Mail::to($username)->send(new MailSender($mailSubject, $mailSalutation, $mailMessage, $mailView));
-                    } catch (Exception $exception) {
-                        throw new Exception("We failed to send you an email, check your email settings and try again later or contact support.");
-                    }
-                } elseif (!$isEmail && env('OTP_SMS_ENABLED')) {
-                    // If it's a phone number, send OTP via SMS
-                    try {
-                        $smsMessage = "Your verification code is {$otp}.";
-                        $sms = Helper::Post(SMS_API_BASE_URL, SMS_API_URI, array(
-                            'access_key' => SMS_SERVER_KEY,
-                            'phone' => $username,
-                            'message' => $smsMessage,
-                        ));
-                    } catch (Exception $exception) {
-                        throw new Exception("We failed to send you an SMS, check your SMS settings and try again later or contact support.");
-                    }
-                } else {
-                    throw new Exception("OTP channel (email or SMS) is not enabled.");
-                }
-
-                Pincode::where('username', $username)
-                    ->where('status', PENDING)
-                    ->where('action', $action)
-                    ->update(['status' => EXPIRED]);
-
-                // Create a new OTP record
-                Pincode::create([
-                    'code' => $otp,
-                    'status' => PENDING,
-                    'username' => $username,
-                    'action' => $action,
-                    'channel' => $isEmail ? 'email' : 'sms',
-                ]);
-            }
-
-            // Commit the transaction
-            DB::commit();
-
-            // Return success response with OTP details
-            $data = $this->otpPageData($otp);
-            return Helper::APIResponse(1, "Enter the OTP code sent to {$username}.", HTTP_SUCCESS, $data);
-        } catch (Exception $exception) {
-            // Rollback in case of any error
-            DB::rollBack();
-            return Helper::APIResponse(0, "{$exception->getMessage()}", HTTP_FAILED);
-        }
-    }
 
     public function resendOneTimePassword1(Request $request) {
         $validationRules = [
@@ -1189,7 +1095,7 @@ public function verifyOneTimePassword(Request $request) {
     //     $usernameColumn = $validator->fails() ? "phone" : "email";
     //     $error_code = HTTP_UNAUTHORIZED;
     //     try {
-    //         if(env("DENY_ACCESS")) {
+    //         if(config('mbc.deny_access')) {
     //             throw new Exception("Login Failed.");
     //         }
 
@@ -1262,7 +1168,7 @@ public function verifyOneTimePassword(Request $request) {
         $error_code = HTTP_UNAUTHORIZED;
     
         try {
-            if (env("DENY_ACCESS")) {
+            if (config('mbc.deny_access')) {
                 throw new Exception("Login Failed.");
             }
     
@@ -1719,53 +1625,4 @@ public function updateUserProfileAPI(Request $request) {
         return Helper::APIResponse(1, "Country updated successfully", HTTP_SUCCESS, compact('profile', 'needs_country'));
     }
 
-    public function updateUserProfileAPI1(Request $request) {
-        try {
-            $profile = $request->user();
-
-            // Update name if provided
-            if (!empty($request->name)) {
-                $profile->name = trim(ucwords($request->name));
-            }
-
-            // Update phone if provided and currently empty
-            if (!empty($request->phone) && empty($profile->phone)) {
-                $profile->phone = trim($request->phone);
-            }
-
-            // Update email if provided and currently empty
-            if (!empty($request->email) && empty($profile->email)) {
-                $profile->email = trim($request->email);
-            }
-
-            // Update DOB if provided
-            if (!empty($request->dob)) {
-                $profile->dob = trim($request->dob);  //(format, 'Y-m-d')
-            }
-
-            // Update Profile Picture
-            if ($request->hasFile('image')) {
-                // Validate the image
-                $request->validate([
-                    'image' => 'image|mimes:jpeg,png,jpg,gif|max:2048', // Max size 2MB
-                ]);
-
-                $oldPhoto = $profile->profile_photo_path;
-                $profile->profile_photo_path = MediaStorage::store($request->file('image'), 'users/avatars', (string) $profile->id);
-            }
-
-            // Save updated profile
-            $profile->save();
-            if (isset($oldPhoto)) {
-                MediaStorage::delete($oldPhoto);
-            }
-            $profile->refresh();
-        } catch (Exception $exception) {
-            return Helper::APIResponse(0, "{$exception->getMessage()}", HTTP_FAILED, ['errors' => $exception->getMessage()]);
-        }
-
-        $payload = $request->all();
-        $data = compact("payload");
-        return Helper::APIResponse(1, "Profile updated successfully", HTTP_SUCCESS, $data);
-    }
 }

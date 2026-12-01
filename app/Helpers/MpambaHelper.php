@@ -54,10 +54,10 @@ class MpambaHelper extends PaymentsHelper
         }
      */
     public static function PushPayment($account, $amount, $description, $currency="MWK", $countryCode="MW") {
-        $sandbox = env('MPAMBA_SANDBOX_ENABLED');
+        $sandbox = config('mbc.payments.mpamba.sandbox_enabled');
 
-        $id = env('MPAMBA_API_CALLER');
-        $password= env('MPAMBA_ACCESS_TOKEN');
+        $id = config('mbc.payments.mpamba.api_caller');
+        $password= config('mbc.payments.mpamba.access_token');
         $pushURL = 'https://openapi.tnmmpamba.co.mw/api/USSDPush/';
 
         $trans_id = "MPAMBA2KANEMA{$description}";

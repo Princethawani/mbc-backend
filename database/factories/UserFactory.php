@@ -30,6 +30,13 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // password
             'remember_token' => Str::random(10),
+            // Required by the real users table (city and country have no default).
+            'city' => 'Blantyre',
+            'country' => 'MW',
+            'phone' => '0999' . $this->faker->unique()->numerify('######'),
+            'gender' => 'male',
+            'status' => 'active',
+            'unique_id' => uniqid('USR_'),
         ];
     }
 

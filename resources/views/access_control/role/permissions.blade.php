@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', env('APP_NAME'). ": {$role->name} Permissions")
+@section('title', config('app.name'). ": {$role->name} Permissions")
 
 
 

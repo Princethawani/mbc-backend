@@ -8,9 +8,9 @@
 
     <title>@hasSection('title')@yield('title') · @endif{{ config('app.name') }}</title>
 
-    <meta name="description" content="{{ env('HEADER_DESCRIPTION') }}"/>
-    <meta name="keywords" content="{{ env('HEADER_KEYWORDS') }}">
-    <link rel="canonical" href="{{ env('HEADER_CANONICAL') }}">
+    <meta name="description" content="{{ config('mbc.header.description') }}"/>
+    <meta name="keywords" content="{{ config('mbc.header.keywords') }}">
+    <link rel="canonical" href="{{ config('mbc.header.canonical') }}">
     @include('layouts.partials.favicons')
 
     <!-- Fonts -->

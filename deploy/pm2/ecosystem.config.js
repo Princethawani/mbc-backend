@@ -58,14 +58,18 @@ module.exports = {
     },
 
     /*
-     * Optional: only needed if QUEUE_CONNECTION in .env is not "sync".
+     * Queue worker: REQUIRED when QUEUE_CONNECTION=redis (recommended). It sends
+     * approval/welcome emails and pushes live (broadcast) events. If it isn't
+     * running, those wait in Redis until it starts.
      *   pm2 start deploy/pm2/ecosystem.config.js --only mbc-dev-queue
+     * Restart it after every deploy so it runs the new code:
+     *   pm2 restart mbc-dev-queue   (or: php artisan queue:restart)
      */
     {
       name: 'mbc-dev-queue',
       cwd: ROOT,
       script: PHP,
-      args: 'artisan queue:work --sleep=3 --tries=3 --max-time=3600',
+      args: 'artisan queue:work --sleep=3 --tries=3 --backoff=60 --timeout=120 --max-time=3600',
       interpreter: 'none',
       autorestart: true,
       max_restarts: 10,

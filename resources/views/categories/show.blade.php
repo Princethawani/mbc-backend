@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Categories")
+@section('title', config('app.name').": Categories")
 
 @section('vendor-css')
     {{-- add css links used in current page--}}

@@ -13,7 +13,7 @@ class Category extends Model
     protected $fillable = ["name","thumbnailUrl","uploader"];
 
     public  function  programs() {
-        return $this->hasMany(program::class, 'categoryId');
+        return $this->hasMany(Program::class, 'categoryId');
     }
     public function subcategories()
     {

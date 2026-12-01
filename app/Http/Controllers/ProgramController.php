@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\program;
+use App\Models\Program;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ class ProgramController extends Controller
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->query('category');
 
-        $programs = program::with('category')
+        $programs = Program::with('category')
             ->withCount(['viewers as viewer_count' => function ($query) {
                 $query->select(DB::raw('count(distinct userId)'));
             }])
@@ -37,7 +37,7 @@ class ProgramController extends Controller
         $categories = Category::orderBy('name')->get(['id', 'name']);
         $agg = DB::selectOne(sprintf(
             'SELECT (SELECT COUNT(*) FROM %s) AS programs, (SELECT COUNT(DISTINCT userId) FROM vod_viewers) AS viewers',
-            (new program)->getTable()
+            (new Program)->getTable()
         ));
         $stats = [
             'programs'   => (int) $agg->programs,
@@ -126,7 +126,7 @@ public function store(Request $request)
         return redirect()->back()->withErrors(['upload_error' => $exception->getMessage()]);
     }
 
-    $program = new program();
+    $program = new Program();
     $user = auth()->user();
     $program->categoryId = $validatedData["category"];
     $program->subcategoryId = $validatedData["subcategory"] ?? null;
@@ -155,7 +155,7 @@ public function store(Request $request)
             'video' => 'mimetypes:video/mp4,video/avi,video/mpeg,video/quicktime|max:512000',
         ]);
 
-        $program = program::find($id);
+        $program = Program::find($id);
 
         if (!$program) {
             return redirect()->back()->with('error', 'Program not found.');
@@ -195,7 +195,7 @@ public function store(Request $request)
     
     public function delete($id)
     {
-        $program = program::find($id);
+        $program = Program::find($id);
         if ($program) {
             MediaStorage::delete($program->thumbnailUrl);
             MediaStorage::delete($program->videoUrl);
@@ -211,7 +211,7 @@ public function store(Request $request)
 
 
     public function  edit($id) {
-        $program = program::with('category')->find($id);
+        $program = Program::with('category')->find($id);
         $categories = Category::all();
         return view("programs.edit", compact("program","categories"));
     }

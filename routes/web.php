@@ -2,15 +2,7 @@
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Models\Comment;
-use App\Events\CommentPosted;
-use App\Http\Controllers\Auth\LoginController;
 
-//Route::get('/', function () {
-//    return auth()->check()
-  //      ? redirect()->route('dashboard')
-    //    : redirect()->route('login');
-//});
 
 
 Route::redirect("/", 'dashboard');
@@ -24,10 +16,7 @@ Route::get('/delete-account', [\App\Http\Controllers\DeleteAccountController::cl
 Route::post('/get-email', [\App\Http\Controllers\DeleteAccountController::class, 'get_email'])->name('get-email');
 Route::get('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'showConfirmAccountDeletion'])->name('confirm-account-deletion-show');
 Route::post('/confirm-account-deletion/{token}', [\App\Http\Controllers\DeleteAccountController::class, 'confirmAccountDeletion'])->name('confirm-account-deletion');
-Route::view('/privacy', 'privacy');
-Route::get('/privacy', function () {
-    return response()->file(public_path('privacy.html'));
-});
+Route::get('/privacy', [\App\Http\Controllers\PublicPageController::class, 'privacy']);
 
 
 /*
@@ -40,10 +29,7 @@ Route::get('/privacy', function () {
 */
 Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'staff'])->group(function () {
 
-    Route::get('signout', function () {
-        auth('web')->logout();
-        return redirect('login');
-    });
+    Route::get('signout', [\App\Http\Controllers\SessionController::class, 'signout']);
 
     // ---- Every staff member -------------------------------------------------
     Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');

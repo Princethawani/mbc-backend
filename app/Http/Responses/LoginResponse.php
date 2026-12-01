@@ -16,6 +16,7 @@ class LoginResponse implements ContractsLoginResponse
             \App\Services\AuditLog::record('auth', 'login_failed', 'Sign-in refused (no portal role)',
                 'user', optional($user)->id, optional($user)->email, [], ['email' => optional($user)->email], $user);
             Auth::guard('web')->logout();
+            Auth::forgetGuards(); // the default guard (sanctum) also cached the user
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

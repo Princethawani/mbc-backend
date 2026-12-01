@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').' | Upload')
+@section('title', config('app.name').' | Upload')
 
 @section('vendor-css')
    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

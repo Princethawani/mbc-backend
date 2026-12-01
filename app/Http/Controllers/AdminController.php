@@ -92,7 +92,7 @@ class AdminController extends Controller
                 'sign_in_set_up_by' => $request->filled('password') ? 'admin (typed a password)' : 'the person (via the email link)']);
 
             return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
-                ? "{$user->name} was added. A welcome email with a link to set their password was sent to {$user->email}."
+                ? "{$user->name} was added. A welcome email with a link to set their password is on its way to {$user->email}."
                 : "{$user->name} was added, but the welcome email could not be sent. Ask them to use \"Forgot password\" on the sign-in page.");
 
         } catch (\Throwable $e) {
@@ -138,7 +138,7 @@ class AdminController extends Controller
             'welcome_email' => $emailed ? 'sent' : 'failed']);
 
         return redirect()->back()->with($emailed ? 'success' : 'error', $emailed
-            ? "{$user->name} now has the {$request->grant_role} role. They were emailed at {$user->email} and can sign in with their existing password."
+            ? "{$user->name} now has the {$request->grant_role} role and can sign in with their existing password. An email is on its way to {$user->email}."
             : "{$user->name} now has the {$request->grant_role} role, but the email could not be sent. They can sign in with their existing app password.");
     }
 
@@ -157,7 +157,8 @@ class AdminController extends Controller
                 new StaffWelcome($user, $role, $setPasswordUrl, route('login'), $existingAccount, max(1, $hours))
             );
 
-            Log::info('Staff welcome email sent', ['user_id' => $user->id, 'role' => $role, 'by' => auth()->id()]);
+            // Queued (ShouldQueue): the queue worker sends it; failures end up in failed_jobs.
+            Log::info('Staff welcome email queued', ['user_id' => $user->id, 'role' => $role, 'by' => auth()->id()]);
             return true;
         } catch (\Throwable $e) {
             Log::warning('Staff welcome email failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);

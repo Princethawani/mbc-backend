@@ -10,8 +10,8 @@
             </a>
         </div>
         <div>
-            <a href="{{ env('DEVELOPER_WEBSITE') }}" class="footer-link me-4" target="_blank">
-                <span>{{ env('POWERED_BY') }} </span><b> {{ env('DEVELOPER') }}</b>
+            <a href="{{ config('mbc.footer.developer_website') }}" class="footer-link me-4" target="_blank">
+                <span>{{ config('mbc.footer.powered_by') }} </span><b> {{ config('mbc.footer.developer') }}</b>
             </a>
         </div>
     </div>

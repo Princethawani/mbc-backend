@@ -38,8 +38,8 @@ class FirebaseMessageHelper
 
     public static function SendNotification($deviceToken, $title, $body, $data, $sound) {
 //        $accessToken = getGoogleAccessToken();
-        $projectID = env('FIREBASE_MESSAGING_PROJECT_ID');
-        $accessToken = env('FIREBASE_MESSAGING_ACCESS_TOKEN');
+        $projectID = config('mbc.firebase.project_id');
+        $accessToken = config('mbc.firebase.access_token');
 
         $client = new Client();
         $url = "https://fcm.googleapis.com/v1/projects/{$projectID}/messages:send";

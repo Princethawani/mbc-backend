@@ -20,7 +20,7 @@ class TrustProxies extends Middleware
      */
     protected function proxies()
     {
-        return $this->proxies ?: env('TRUSTED_PROXIES', '127.0.0.1,::1');
+        return $this->proxies ?: config('mbc.trusted_proxies', '127.0.0.1,::1');
     }
 
     /**

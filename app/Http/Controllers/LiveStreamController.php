@@ -16,7 +16,7 @@ class LiveStreamController extends Controller
             ->orWhere("fallback_key", "{$request->name}")
             ->first();
 
-        if ((!env("DENY_ACCESS") && !empty($channel))  || in_array($request->name, ["iMoSyS"])) {
+        if ((!config('mbc.deny_access') && !empty($channel))  || in_array($request->name, ["iMoSyS"])) {
             return response('Good', 200)->header('Content-Type', 'text/plain');
         } else {
             return response('Bad', 403)->header('Content-Type', 'text/plain');

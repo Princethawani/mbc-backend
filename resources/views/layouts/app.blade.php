@@ -13,11 +13,11 @@
         @endif
     </title>
 
-    <meta name="description" content="{{env('HEADER_DESCRIPTION')}}"/>
+    <meta name="description" content="{{config('mbc.header.description')}}"/>
 
-    <meta name="keywords" content="{{env('HEADER_KEYWORDS')}}">
+    <meta name="keywords" content="{{config('mbc.header.keywords')}}">
     <!-- Canonical SEO -->
-    <link rel="canonical" href="{{env('HEADER_CANONICAL')}}">
+    <link rel="canonical" href="{{config('mbc.header.canonical')}}">
 
     <!-- Favicon -->
     @include('layouts.partials.favicons')

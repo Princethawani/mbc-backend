@@ -138,6 +138,8 @@ class FixedRoutesTest extends TestCase
     public function test_dashboard_shows_management_analytics_without_payments()
     {
         $admin = $this->makeUser();
+        $this->seedRoles();
+        $admin->assignRole('Super Admin'); // portal routes require a staff role
         $res = $this->actingAs($admin)->withSession($this->adminSession($admin))->get('/dashboard');
 
         $res->assertOk()
@@ -164,6 +166,8 @@ class FixedRoutesTest extends TestCase
     public function test_web_routes_that_were_missing_methods()
     {
         $admin = $this->makeUser();
+        $this->seedRoles();
+        $admin->assignRole('Super Admin'); // portal routes require a staff role
         $this->actingAs($admin)->withSession($this->adminSession($admin));
 
         // Category delete (AJAX DELETE)

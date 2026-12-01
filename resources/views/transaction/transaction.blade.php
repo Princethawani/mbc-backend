@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Transactions")
+@section('title', config('app.name').": Transactions")
 
 @section('vendor-css')
     {{-- add css links used in current page--}}

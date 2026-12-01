@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', env('APP_NAME').": Dashboard")
+@section('title', config('app.name').": Dashboard")
 
 @section('vendor-css')
     {{-- add css links used in current page--}}
@@ -33,6 +33,14 @@
 @endsection
 
 @section('content')
+    @isset($dashboardGeneratedAt)
+        <div class="d-flex justify-content-end align-items-center gap-2 small text-muted mb-3">
+            <i class="bx bx-time-five"></i>
+            <span>Figures updated {{ \App\Helpers\Helper::DisplayDate($dashboardGeneratedAt, 'H:i') }}</span>
+            <span>·</span>
+            <a href="{{ route('dashboard', ['refresh' => 1]) }}">Refresh now</a>
+        </div>
+    @endisset
     <div class="content-wrapper" style="margin-top: -30px; margin-bottom: 10px;">
         @php
             $topCards = [

@@ -1,7 +1,7 @@
 
 @extends('layouts.app')
 
-@section('title', env('APP_NAME') . ": System Roles List")
+@section('title', config('app.name') . ": System Roles List")
 
 @section('vendor-css')
     <link rel="stylesheet" href="{{asset('')}}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />

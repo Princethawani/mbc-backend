@@ -227,36 +227,6 @@ class NewsController extends Controller
         ], 200);
     }
 
-    public function getNewsComments6(Request $request)
-    {
-        // Retrieve the newsId from the request body
-        $newsId = $request->input('newsId');
-
-        // If the newsId is not provided, return an error
-        if (!$newsId) {
-            return Helper::APIResponse(0, 'newsId is required', HTTP_BAD_REQUEST);
-        }
-
-        // Find the news item by ID, or return a 404 error if not found
-        $news = News::findOrFail($newsId);
-
-        // Load related comments with their user (excluding reactions)
-        $comments = $news->comments()->with(['user' => function ($query) {
-            $query->select('id', 'profile_photo_path', 'name');
-        }])->get();
-
-        // Map the comments to include user data
-        $response = $comments->map(function ($comment) {
-            return [
-                'id' => $comment->id,
-                'content' => $comment->content,
-                'user' => $comment->user,  // User data is loaded with each comment
-            ];
-        });
-
-        // Return the response
-        return Helper::APIResponse(1, 'Comments retrieved successfully', HTTP_SUCCESS, $response->toArray());
-    }
 
 //    =====================================================================================
 

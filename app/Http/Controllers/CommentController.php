@@ -422,45 +422,6 @@ class CommentController extends Controller
 
 
 
-    
-
-    /**
-     * BY PRINCE THAWANI
-     * Show the comments for a given search query.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-
-    public function index1(Request $request)
-    {
-        $search = $request->input('search');
-
-        // Modify the query to count comments per program
-        $query = DB::table('comments')
-            ->join('live_stream_settings', 'comments.programid', '=', 'live_stream_settings.programId')
-            ->join('users', 'comments.userId', '=', 'users.id')
-            ->select(
-                'comments.programid',
-                'live_stream_settings.channel',
-                'live_stream_settings.programId',
-                DB::raw('COUNT(comments.id) as comment_count')
-            )
-            ->groupBy('comments.programid', 'live_stream_settings.channel', 'live_stream_settings.programId')
-            ->orderByDesc('comment_count'); // Get programs with the most comments
-
-        // Apply search filter if provided
-        if ($search) {
-            $query->where('live_stream_settings.channel', 'LIKE', "%{$search}%");
-        }
-
-        $programsWithMostComments = $query->get();
-
-        // Return the data to the Blade view
-        return view('programs.usercomments', compact('programsWithMostComments', 'search'));
-    }
-
-
 
     public function index(Request $request)
     {

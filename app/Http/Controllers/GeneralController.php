@@ -64,42 +64,6 @@ class GeneralController extends Controller
         return Helper::APIResponse(1, "App installation Registered successfully", ["payload"=> $request->all()]);
     }
 
-    public function ajaxFileUpload(Request $request) {
-        return Response::json("failed", 400);
-        $input = $request->all();
-        $rules = array(
-            'file' => 'image|max:3000',
-        );
-
-        $validation = Validator::make($input, $rules);
-
-        if ($validation->fails())
-        {
-            return Response::make($validation->errors->first(), 400);
-        }
-
-        try {
-            $file = $request->file;
-            $destinationPath = public_path().'/uploads';
-            // If the uploads fail due to file system, you can try doing public_path().'/uploads'
-            $fileName = '_' . time() . '.'. \App\Helpers\Helper::SafeUploadExtension($file);
-            $type = $file->getClientMimeType();
-            $size = $file->getSize();
-            $destinationPath = public_path('uploads');
-
-            $upload_success = $file->move($destinationPath, $fileName);
-
-            if(!$upload_success ) {
-                throw new Exception("failed to save file");
-            }
-        }
-        catch (Exception $exception) {
-            return Response::json("{$exception->getMessage()}", 400);
-        }
-
-        $file_path = "{$destinationPath}/{$filename}.{$extension}";
-        return Response::json("{$file_path}", 200);
-    }
 
     public function districtsAPI(Request $request) {
         $districts = District::all()->toArray();

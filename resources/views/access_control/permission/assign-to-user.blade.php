@@ -1,5 +1,5 @@
 @extends('layouts.base')
-@section('title', env('APP_NAME'). ": Permissions Assigment Page")
+@section('title', config('app.name'). ": Permissions Assigment Page")
 @section('style')
     <link rel="stylesheet" href="{{asset('')}}assets/vendor/libs/sweetalert2/sweetalert2.css" />
 @endsection

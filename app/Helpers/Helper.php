@@ -463,7 +463,7 @@ class Helper
     }
 
     public static function LaravelException(Exception $e, $prefix,  $suffix="") {
-        return self::ExceptionMessage($prefix, $suffix, env("APP_DEBUG"));
+        return self::ExceptionMessage($prefix, $suffix, config('app.debug'));
     }
 
     public static function IsAPIRequest($request=null, $framework="laravel") {
@@ -609,7 +609,7 @@ class Helper
                 break;
         }
 
-        if(env("APP_DEBUG") || $show_exception) {
+        if(config('app.debug') || $show_exception) {
             $error .= " {$exception->getMessage()}";
         }
 
