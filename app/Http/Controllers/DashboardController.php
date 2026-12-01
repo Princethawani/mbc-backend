@@ -255,6 +255,10 @@ class DashboardController extends Controller
         $installs = DB::table('app_installations');
         $totalInstalls = (clone $installs)->count();
         $installsThisMonth = (clone $installs)->where('created_at', '>=', $now->copy()->startOfMonth())->count();
+        // Active = device checked in within the window (installs only ever grow; this doesn't)
+        $activeSince = $now->copy()->subDays(\App\Models\AppInstallation::ACTIVE_WINDOW_DAYS);
+        $activeInstalls = (clone $installs)->where('last_seen_at', '>=', $activeSince)->count();
+        $installsWithAccount = (clone $installs)->whereNotNull('user_id')->count();
 
         // 30-day growth: new registrations vs new installs per day
         $days = collect(range(29, 0))->map(function ($ago) use ($now) {
@@ -332,16 +336,19 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        // App platforms & versions in use
+        // App platforms (all devices) & versions in use (active devices only, so
+        // phones that stopped using the app don't hold old versions on the chart)
         $platforms = DB::table('app_installations')
             ->selectRaw("LOWER(COALESCE(NULLIF(TRIM(platform), ''), 'unknown')) as label, COUNT(*) as total")
             ->groupBy('label')->orderByDesc('total')->limit(4)->get();
         $appVersions = DB::table('app_installations')
+            ->where('last_seen_at', '>=', $activeSince)
             ->selectRaw("COALESCE(NULLIF(TRIM(app_version), ''), 'unknown') as version, COUNT(*) as total")
             ->groupBy('version')->orderByDesc('total')->limit(5)->get();
 
         return compact(
             'activeUsers24h', 'activeUsers7d', 'totalInstalls', 'installsThisMonth',
+            'activeInstalls', 'installsWithAccount',
             'growth', 'registrations30d', 'installs30d', 'engagement',
             'topCountries', 'topPrograms', 'platforms', 'appVersions'
         );

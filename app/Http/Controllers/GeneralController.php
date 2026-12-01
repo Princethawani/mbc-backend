@@ -7,61 +7,94 @@ use Exception;
 use App\Helpers\Helper;
 use App\Models\District;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Validator;
 
 class GeneralController extends Controller
 {
+    /**
+     * POST /api/register-app-installation (public; the app calls it on launch).
+     *
+     * One row per device, matched on serial + platform + brand + model. Each call
+     * refreshes the versions and last_seen_at and bumps open_count. When the call
+     * carries a valid Sanctum token, the device is linked to that user.
+     */
     public function registerAppInstallationAPI(Request $request) {
-        $validationRules = [
-            'serial'        => 'required|string',
-            'platform'      => 'required|string',
-            'model'         => 'required|string',
-            'brand'         => 'required|string',
-            'app_version'   => 'required|string',
-            'os_version'    => 'required|string',
-        ];
-
-        $validator = Validator::make($request->all(), $validationRules);
+        $validator = Validator::make($request->all(), [
+            'serial'        => 'required|string|max:255',
+            'platform'      => 'required|string|max:255',
+            'model'         => 'required|string|max:255',
+            'brand'         => 'required|string|max:255',
+            'app_version'   => 'required|string|max:255',
+            'os_version'    => 'required|string|max:255',
+        ]);
 
         if($validator->fails()) {
             $validation_error = Helper::FirstValidationError($validator->errors()->toArray());
             return Helper::APIResponse(0, "Invalid data, {$validation_error}",HTTP_UNPROCESSABLE, ['errors'=> $validator->errors()]);
         }
 
+        // Fit the column sizes (a longer value would make MySQL reject the row).
+        $device = [
+            'serial_code' => self::fit($request->serial, 50),
+            'platform'    => self::fit($request->platform, 100),
+            'brand'       => self::fit($request->brand, 30),
+            'model'       => self::fit($request->model, 50),
+        ];
+        $appVersion = self::fit($request->app_version, 20);
+        $osVersion  = self::fit($request->os_version, 20);
+        $userId     = optional(auth('sanctum')->user())->id;
+
+        // Serialise calls for the same device so two at once can't create two rows.
+        $lock = 'app_installation:' . md5(implode('|', $device));
+
         try {
-            $installation = AppInstallation::where([
-                ["serial_code", "{$request->serial}"],
-                ["platform", "{$request->platform}"],
-                ["brand", "{$request->brand}"],
-                ["model", "{$request->model}"],
-            ])->first();
+            DB::select('SELECT GET_LOCK(?, 5)', [$lock]);
+            try {
+                $installation = AppInstallation::where($device)->first();
 
-            if(empty($installation)) {
-                $installation = AppInstallation::create([
-                    "serial_code" =>"{$request->serial}",
-                    "platform"=> "{$request->platform}",
-                    "brand"=> "{$request->brand}",
-                    "model"=> "{$request->model}",
-                    "app_version"=> "{$request->app_version}",
-                    "os_version"=> "{$request->os_version}",
-                ]);
-
-                if(empty($installation)) {
-                    throw new Exception("failed to store app installation");
+                if (empty($installation)) {
+                    $installation = AppInstallation::create($device + [
+                        'app_version'       => $appVersion,
+                        'os_version'        => $osVersion,
+                        'first_app_version' => $appVersion,
+                        'open_count'        => 1,
+                        'last_seen_at'      => now(),
+                        'user_id'           => $userId,
+                    ]);
+                } else {
+                    $changes = [
+                        'app_version'  => $appVersion,
+                        'os_version'   => $osVersion,
+                        'last_seen_at' => now(),
+                    ];
+                    if ($userId) {
+                        $changes['user_id'] = $userId; // keep the last known owner when signed out
+                    }
+                    $installation->increment('open_count', 1, $changes);
                 }
+            } finally {
+                DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
             }
-
-            $installation->app_version = "{$request->app_version}";
-            $installation->os_version = "{$request->os_version}";
-            $installation->save();
-            $installation->refresh();
         }
         catch (Exception $exception) {
-            return Helper::APIResponse(0, "{$exception->getMessage()}",HTTP_FAILED, );
+            Log::error('register-app-installation failed', ['error' => $exception->getMessage()]);
+            return Helper::APIResponse(0, "Failed to register app installation, please try again later.", HTTP_FAILED);
         }
 
-        return Helper::APIResponse(1, "App installation Registered successfully", ["payload"=> $request->all()]);
+        // "payload" kept for app versions that read it.
+        return Helper::APIResponse(1, "App installation Registered successfully", [
+            'installation_id' => $installation->id,
+            'payload'         => $request->only(['serial', 'platform', 'model', 'brand', 'app_version', 'os_version']),
+        ]);
+    }
+
+    /** Trim and cut a string to a column's length. */
+    private static function fit($value, int $length): string
+    {
+        return mb_substr(trim((string) $value), 0, $length);
     }
 
 

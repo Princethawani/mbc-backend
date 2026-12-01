@@ -59,5 +59,11 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // POST /api/register-app-installation: per device, not per IP alone, since
+        // many mobile users share one carrier IP. The app calls it about once per launch.
+        RateLimiter::for('app-installations', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip() . '|' . (string) $request->input('serial'));
+        });
     }
 }

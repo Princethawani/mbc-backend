@@ -134,7 +134,7 @@ Route::post('reset-password', [UserController::class, 'resetPasswordAPI']);
 Route::post('social-login', [SocialLoginController::class, 'login'])->middleware('throttle:10,1');
 
 // General app info
-Route::post('register-app-installation', [GeneralController::class, 'registerAppInstallationAPI']);
+Route::post('register-app-installation', [GeneralController::class, 'registerAppInstallationAPI'])->middleware('throttle:app-installations');
 Route::get('about', [GeneralController::class, 'aboutDataAPI']);
 Route::get('available-countries', [GeneralController::class, 'activeCountries']);
 Route::post('app-message', [PushMessageController::class, 'appMessage']);

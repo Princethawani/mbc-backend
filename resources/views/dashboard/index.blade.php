@@ -51,7 +51,8 @@
                  'sub' => number_format($activeUsers7d) . ' active in the last 7 days &middot; <span class="text-success fw-semibold">' . number_format($totalUsersOnline) . ' online now</span>',
                  'link' => route('user_index'), 'linkText' => 'View Users List'],
                 ['label' => 'App Installs', 'icon' => 'bx-mobile-alt', 'value' => number_format($totalInstalls),
-                 'sub' => '+' . number_format($installsThisMonth) . ' this month',
+                 'sub' => '+' . number_format($installsThisMonth) . ' this month &middot; <span class="text-success fw-semibold">' . number_format($activeInstalls) . ' active (30d)</span>'
+                     . '<br>' . number_format($installsWithAccount) . ' signed in &middot; ' . number_format(max(0, $totalInstalls - $installsWithAccount)) . ' without an account',
                  'link' => route('reports'), 'linkText' => 'View Reports'],
                 ['label' => 'Programs', 'icon' => 'bx-slideshow', 'value' => number_format($totalPrograms),
                  'sub' => '+' . number_format($newProgramsThisMonth) . ' uploaded this month',
@@ -234,7 +235,7 @@
                 <div class="col-sm-6 col-xl-4">
                     <div class="card h-100">
                         <div class="card-title" style="margin-bottom: -10px; background-color: #d9534f; color: white; padding: 8px 15px; border-radius: 5px 5px 0 0;">
-                            App Versions in Use
+                            App Versions in Use <small style="opacity: .8;">(active devices, 30d)</small>
                         </div>
                         <div class="card-body">
                             @php $versionsTotal = max(1, $appVersions->sum('total')); @endphp
@@ -249,7 +250,7 @@
                                     </div>
                                 </div>
                             @empty
-                                <p class="text-muted mb-0" style="margin-top: 14px;">No app installs recorded yet.</p>
+                                <p class="text-muted mb-0" style="margin-top: 14px;">No devices active in the last 30 days.</p>
                             @endforelse
                         </div>
                     </div>
