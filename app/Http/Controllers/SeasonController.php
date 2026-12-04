@@ -11,9 +11,9 @@ class SeasonController extends Controller
     //
     public function store(Request $request) {
         $validatedData = $request->validate([
-            'name' => 'required',
-            'season_number' => 'required',
-            'subcategoryId'=>'required',
+            'name' => 'required|string|max:100',
+            'season_number' => 'required|integer|min:1',
+            'subcategoryId'=>'required|integer|exists:sub_category,id',
         ]);
         $name = $validatedData["name"];
         $season_number = $validatedData["season_number"];
@@ -26,7 +26,7 @@ class SeasonController extends Controller
         $season->name = $name;
         $season->subcategoryId =$subcategoryId;
         $season->save();
-        return redirect()->back()->with('success', 'season stored successfully');
+        return redirect()->back()->with('success', 'Season added.');
 
     }
     public function  delete($id) {

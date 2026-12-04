@@ -23,7 +23,6 @@
             ['label' => 'Subscriptions', 'icon' => 'bx-id-card', 'route' => 'subscribers', 'match' => ['subscribers*'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
             ['label' => 'Payments', 'icon' => 'bx-wallet', 'route' => 'sales', 'match' => ['sales*'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
             ['label' => 'Video Adverts', 'icon' => 'bx-movie-play', 'route' => 'advertisements', 'match' => ['advertisements*', 'upload-advert', 'search-advert'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
-            ['label' => 'Radio Adverts', 'icon' => 'bx-radio', 'route' => 'radio-adverts', 'match' => ['radio-adverts*', 'upload-radio-advert', 'search-radio-advert'], 'roles' => ['Super Admin', 'Commercial Department', 'Commercial Approver']],
         ],
         'Content' => [
             ['label' => 'News', 'icon' => 'bx-news', 'route' => 'news', 'match' => ['news*', 'upload-news', 'search-news'], 'roles' => ['Super Admin', 'Newsroom', 'News Editor']],

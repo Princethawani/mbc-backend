@@ -226,7 +226,7 @@ Staff sign in at `/login`; accounts without a portal role (e.g. app users) are r
 | Role | Access |
 |---|---|
 | **Super Admin** | Everything, including Reports, Push Messages and User Management |
-| **Commercial Department** | Subscriptions, Payments, Video Adverts, Radio Adverts |
+| **Commercial Department** | Subscriptions, Payments, Video Adverts |
 | **Newsroom** | News, Categories |
 | **Production** | TV Programs |
 | **News Editor** | Approves News; also sees the News pages |

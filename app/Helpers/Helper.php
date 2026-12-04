@@ -507,7 +507,7 @@ class Helper
     }
 
     public static function Now(){
-        return date("Y-m-d H:s:i");
+        return date("Y-m-d H:i:s");
     }
 
     public static function PostRequest(Request $request) {

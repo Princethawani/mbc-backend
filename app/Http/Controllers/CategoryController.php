@@ -109,10 +109,28 @@ class CategoryController extends Controller
     
 
     public function  show($id) {
-        $category = Category::find($id);
-        $subCategories = SubCategory::with('seasons')->where('categoryId', $id)->get();
-        return view("categories.show", compact("category","subCategories"));
-        dd($subCategories)->all;
+        $category = Category::findOrFail($id);
+        $subCategories = SubCategory::with(['seasons' => function ($q) {
+                $q->orderByRaw('season_number IS NULL, season_number')->orderBy('id');
+            }])
+            ->where('categoryId', $id)
+            ->orderBy('name')
+            ->get();
+
+        // Program counts per subcategory and per season (two grouped queries)
+        $subIds = $subCategories->pluck('id');
+        $programsPerSub = \DB::table('programs')->whereIn('subcategoryId', $subIds)
+            ->selectRaw('subcategoryId, COUNT(*) as total')->groupBy('subcategoryId')->pluck('total', 'subcategoryId');
+        $programsPerSeason = \DB::table('programs')->whereIn('seasonId', $subCategories->flatMap->seasons->pluck('id'))
+            ->selectRaw('seasonId, COUNT(*) as total')->groupBy('seasonId')->pluck('total', 'seasonId');
+
+        $stats = [
+            'subcategories' => $subCategories->count(),
+            'seasons'       => $subCategories->sum(fn ($s) => $s->seasons->count()),
+            'programs'      => \DB::table('programs')->where('categoryId', $id)->count(),
+        ];
+
+        return view("categories.show", compact("category", "subCategories", "programsPerSub", "programsPerSeason", "stats"));
     }
 
 

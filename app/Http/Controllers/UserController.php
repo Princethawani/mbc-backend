@@ -30,6 +30,11 @@ class UserController extends Controller
     protected $salt = "K4N3M4A99";
     protected $passwordLength = 4;
 
+    /** A one-time code is valid this long after it was sent. */
+    private const OTP_LIFETIME_SECONDS = 600;
+    /** After verifying a password code, the new password must be set within this time. */
+    private const PASSWORD_RESET_WINDOW_SECONDS = 600;
+
 
     
    
@@ -547,8 +552,11 @@ class UserController extends Controller
                         $next_page = "home";
                         break;
                     case 'password':
-                        //Update user Password
-                        $user->password = $userOTP->password;
+                        // Codes from POST /new-auth-otp carry no password: the new one is set
+                        // afterwards by POST /reset-password. Never overwrite it with an empty value.
+                        if (!empty($userOTP->password)) {
+                            $user->password = $userOTP->password;
+                        }
                         //logout user
                         UserSession::LogoutAPI($user);
                         break;
@@ -1386,49 +1394,84 @@ public function verifyOneTimePassword(Request $request) {
             return Helper::APIResponse(0, "{$exception->getMessage()}",HTTP_FAILED, ['errors'=> $exception->getMessage()]);
         }
 
-        return Helper::APIResponse(1, "Password updated successfully, you have to login again.",HTTP_SUCCESS, ['next_page'=> 'login','payload'=> $request->all()]);
+        return Helper::APIResponse(1, "Password updated successfully, you have to login again.",HTTP_SUCCESS, ['next_page'=> 'login']);
     }
 
+    /**
+     * POST /api/reset-password
+     *
+     * Sets a new password only after the user proved they own the account:
+     *   1. POST /new-auth-otp        {username, action: "password"}   -> code sent by SMS/email
+     *   2. POST /otp-verification1   {username, code, action: "password"}
+     *   3. POST /reset-password      {username, new_password}         (within 10 minutes of step 2)
+     * Step 2 can be skipped by sending the code here instead: {username, code, new_password}.
+     *
+     * The code is used up by the reset, every app session is signed out, and the
+     * request (with the password) is never echoed back.
+     */
     public function resetPasswordAPI(Request $request) {
-        // Validation rules
-        $validationRules = [
-            'username' => 'required',
+        $validator = Validator::make($request->all(), [
+            'username'     => 'required|string|max:255',
             'new_password' => 'required|string|min:8',
-        ];
-
-        // Validate the request
-        $validator = Validator::make($request->all(), $validationRules);
+            'code'         => 'nullable|string|size:6',
+        ]);
 
         if ($validator->fails()) {
             $validation_error = Helper::FirstValidationError($validator->errors()->toArray());
             return Helper::APIResponse(0, "{$validation_error}", HTTP_UNPROCESSABLE, ['errors' => $validator->errors()]);
         }
 
+        $username = trim($request->username);
+        $usernameColumn = filter_var($username, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+        // Same message whether the account or the code is wrong, so this can't be used to probe accounts.
+        $refused = "We could not reset your password. Request a new code and try again.";
+
         try {
-            // Retrieve the username from the request
-            $username = $request->username;
+            DB::transaction(function () use ($request, $username, $usernameColumn, $refused) {
+                $user = User::where($usernameColumn, $username)->lockForUpdate()->first();
+                if (empty($user)) {
+                    throw new Exception($refused);
+                }
 
-            // Determine if the username is an email or a phone number
-            $usernameColumn = filter_var($username, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+                // Times are compared with the database clock (created_at / updated_at are set by MySQL).
+                $otp = Pincode::where('username', $username)->where('action', 'password');
+                if (!empty($request->code)) {
+                    // Code sent with the reset: a fresh code, verified or not yet verified
+                    $otp->where('code', $request->code)
+                        ->whereIn('status', [PENDING, VERIFIED])
+                        ->whereRaw('created_at >= NOW() - INTERVAL ? SECOND', [self::OTP_LIFETIME_SECONDS]);
+                } else {
+                    // Code verified a moment ago through /otp-verification1 (or /otp-verification)
+                    $otp->where('status', VERIFIED)
+                        ->whereRaw('updated_at >= NOW() - INTERVAL ? SECOND', [self::PASSWORD_RESET_WINDOW_SECONDS]);
+                }
+                $otp = $otp->orderByDesc('id')->lockForUpdate()->first();
 
-            // Retrieve the user based on either email or phone number
-            $user = User::where($usernameColumn, $username)->first();
+                if (empty($otp)) {
+                    throw new Exception($refused);
+                }
 
-            if (empty($user)) {
-                throw new Exception('Username not registered');
-            }
+                $user->password = Hash::make($request->new_password);
+                $user->save();
 
-            // Hash the new password
-            $hashedPassword = Hash::make($request->new_password);
+                // Use up this code and any other open password codes for the account
+                Pincode::where('username', $username)
+                    ->where('action', 'password')
+                    ->whereIn('status', [PENDING, VERIFIED])
+                    ->update(['status' => EXPIRED, 'status_updated_at' => Helper::Timestamp()]);
 
-            // Update the user's password
-            $user->update(['password' => $hashedPassword]);
-
-            return Helper::APIResponse(1, "Password reset successfully.", HTTP_SUCCESS, ['payload' => $request->all()]);
-
+                // Sign out every device: whoever had the old password loses access
+                UserSession::LogoutAPI($user);
+            });
         } catch (Exception $exception) {
-            return Helper::APIResponse(0, "{$exception->getMessage()}", HTTP_FAILED, ['errors' => $exception->getMessage()]);
+            if ($exception->getMessage() !== $refused) {
+                \Log::error('reset-password failed', ['error' => $exception->getMessage()]);
+            }
+            $message = $exception->getMessage() === $refused ? $refused : "We could not reset your password, please try again later.";
+            return Helper::APIResponse(0, $message, HTTP_FAILED);
         }
+
+        return Helper::APIResponse(1, "Password reset successfully. Please log in with your new password.", HTTP_SUCCESS, ['next_page' => 'login']);
     }
 
     public function resetPasswordAPI1(Request $request) {

@@ -18,7 +18,9 @@ class ApprovalController extends Controller
         $department = in_array($request->query('department'), $departments, true) ? $request->query('department') : null;
         $status = in_array($request->query('status'), ['pending', 'approved', 'rejected'], true) ? $request->query('status') : 'pending';
 
-        $scope = fn ($q) => $q->whereIn('department', $department ? [$department] : $departments);
+        // Only content types that still exist (old radio advert requests are left out).
+        $scope = fn ($q) => $q->whereIn('department', $department ? [$department] : $departments)
+            ->whereIn('approvable_type', array_keys(Approvals::TYPES));
 
         $requests = ApprovalRequest::with(['submitter:id,name,email', 'reviewer:id,name'])
             ->where($scope)

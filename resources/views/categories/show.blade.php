@@ -1,282 +1,292 @@
 @extends('layouts.app')
 
-@section('title', config('app.name').": Categories")
+@section('title', config('app.name').": ".$category->name)
 
 @section('vendor-css')
-    {{-- add css links used in current page--}}
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/typeahead-js/typeahead.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables.bootstrap5.css">
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css">
-    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/flatpickr/flatpickr.css" />
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
 @endsection
 
 @section('page-css')
-    {{-- add css links and style tag for current page--}}
-    <link rel="stylesheet" href="{{asset('')}}cms/vendor/css/pages/card-analytics.css" />
-@endsection
-
-@section('head-js')
-    {{-- add js script to be included in head section--}}
-
+    <style>
+        .category-hero { border-radius: 15px; }
+        .category-thumb {
+            width: 96px; height: 96px; flex-shrink: 0; border-radius: 14px;
+            object-fit: cover; background: #f2f2f4;
+        }
+        .stat-chip {
+            display: inline-flex; align-items: center; gap: .4rem;
+            padding: .35rem .75rem; border-radius: 999px;
+            background: rgba(148, 30, 37, .08); color: #941e25; font-size: .85rem; font-weight: 600;
+        }
+        .sub-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #f2f2f4; flex-shrink: 0; }
+        .sub-desc { max-width: 340px; white-space: normal; }
+        .season-list { display: flex; flex-wrap: wrap; gap: .4rem; }
+        .season-badge {
+            display: inline-flex; align-items: center; gap: .35rem;
+            padding: .2rem .25rem .2rem .6rem; border-radius: 8px;
+            background: #f5f5f9; border: 1px solid #e7e7ef; font-size: .8rem; white-space: nowrap;
+        }
+        .season-badge .num { font-weight: 700; color: #941e25; }
+        .season-badge .count { color: #a1acb8; }
+        .season-badge .btn { --bs-btn-padding-y: 0; --bs-btn-padding-x: .2rem; line-height: 1; }
+        .btn-brand { background-color: #941e25; border-color: #941e25; color: #fff; }
+        .btn-brand:hover { background-color: #7c1920; border-color: #7c1920; color: #fff; }
+        #subcategoriesTable td { vertical-align: middle; }
+        .empty-state { padding: 3rem 1rem; text-align: center; color: #a1acb8; }
+        .empty-state i { font-size: 3rem; display: block; margin-bottom: .5rem; }
+    </style>
 @endsection
 
 @section('content')
-    <div class="content-wrapper" style="margin-top: -35px;">
-        <div>
-            <div class="card">
-                <div class="content-wrapper" style="margin-top: 5px; margin-bottom: -5px;">
-                    <div>
-                        <div class="row g-3 mb-1">
-                            <div class="col-sm-6 col-md-4">
-                                <h5 class="text-gray-200">Category Name</h5>
-                                <h6 class="ml-2 text-success">{{$category->name}}</h6>
-                            </div>
-                            <div class="col-sm-6 col-md-4">
-                                <h5 class="text-gray-200">Thumbnail</h5>
-                                <img src="{{$category->thumbnailUrl}}" height="70px" width="70px" class="mt-0">
-                            </div>
-                            <div class="col-sm-12 col-md-4">
-                                <div class="col-12 d-flex justify-content-end top-right">
-                                    <a href="{{route('upload-subCategory',['id'=>$category->id])}}" class="btn" style="background-color: #02964D; color: white;">Add Subcategory</a>
-                                </div>
-                            </div>
-                        </div>
+    <div class="content-wrapper">
+        {{-- Breadcrumb --}}
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ route('categories') }}">Categories</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ $category->name }}</li>
+            </ol>
+        </nav>
+
+        @include('partials.flash-alerts')
+        @if ($errors->any())
+            <div class="alert alert-danger">{{ $errors->first() }}</div>
+        @endif
+
+        {{-- Category header --}}
+        <div class="card category-hero border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-column flex-md-row align-items-md-center gap-4">
+                <img src="{{ $category->thumbnailUrl }}" alt="{{ $category->name }}" class="category-thumb"
+                     onerror="this.style.visibility='hidden'">
+                <div class="flex-grow-1">
+                    <small class="text-uppercase text-muted fw-semibold">Category</small>
+                    <h3 class="fw-bold mb-2">{{ $category->name }}</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="stat-chip"><i class="bx bx-category"></i>{{ $stats['subcategories'] }} {{ \Illuminate\Support\Str::plural('subcategory', $stats['subcategories']) }}</span>
+                        <span class="stat-chip"><i class="bx bx-layer"></i>{{ $stats['seasons'] }} {{ \Illuminate\Support\Str::plural('season', $stats['seasons']) }}</span>
+                        <span class="stat-chip"><i class="bx bx-slideshow"></i>{{ $stats['programs'] }} {{ \Illuminate\Support\Str::plural('program', $stats['programs']) }}</span>
                     </div>
                 </div>
-                <div class="card-datatable text-nowrap">
-                    <div id="DataTables_Table_0_wrapper" class="dataTables_wrapper dt-bootstrap5 no-footer">
-                        <div class="table-responsive">
-                            <table class="datatables-ajax table table-bordered dataTable no-footer" id="DataTables_Table_0" aria-describedby="DataTables_Table_0_info" style="width: 1039px;">
-                                <thead>
-                                <tr>
-                                    <th class="sorting" tabindex="0" rowspan="1" colspan="1" style="width: 80px;" aria-label="name: activate to sort column ascending">Subcategory Name</th>
-                                    <th class="sorting" tabindex="0" rowspan="1" colspan="1" style="width: 40px;" aria-label="thumbnailUrl: activate to sort column ascending">Thumbnail</th>
-                                    <th class="sorting" tabindex="0" rowspan="1" colspan="1" style="width: 100px;" aria-label="seasons: activate to sort column ascending">Seasons</th>
-                                    <th class="sorting" tabindex="0" rowspan="1" colspan="1" style="width: 200px;" aria-label="actions: activate to sort column ascending">Actions</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @foreach($subCategories as $subCategory)
-                                    <tr>
-                                        <td>{{ $subCategory->name }}</td>
-                                        <td><img src="{{ $subCategory->thumbnailUrl }}" height="60px" width="60px" alt="Subcategory Thumbnail"></td>
-                                        <td>
-                                            <!-- Display seasons for the subcategory -->
-                                            @forelse($subCategory->seasons as $season)
-                                                <div>
-                                                    <span style="margin-right: 50px;" align="left">{{ $season->name }}</span>
-                                                    <button type="button" class="btn btn-sm btn-icon item-edit editSeasonButton" data-id="{{ $season->id }}"><i class="bx bxs-edit"></i></button>
-                                                    <button type="button" class="btn btn-sm btn-icon item-trash deleteSeasonButton" data-id="{{ $season->id }}"><i class="bx bxs-trash text-danger"></i></button>
-                                                </div>
-                                            @empty
-                                                <span> no available seasons</span>
-                                            @endforelse
-                                        </td>
-                                        <td>
-                                            <!-- Edit and delete buttons for subcategory -->
-                                            <button type="button" style="margin-right: 50px;" class="btn btn-sm btn-primary  editButton" data-id="{{ $subCategory->id }}">edit</button>
-                                            <button type="button" style="margin-right: 50px;" class="btn btn-sm btn-danger  deleteButton pr-4" data-id="{{ $subCategory->id }}">delete</button>
-                                            <button type="button" class="btn btn-sm btn-info addButton" data-id="{{ $subCategory->id }}">Add Season</button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('edit-category', ['id' => $category->id]) }}" class="btn btn-outline-secondary">
+                        <i class="bx bx-edit-alt me-1"></i> Edit category
+                    </a>
+                    <a href="{{ route('upload-subCategory', ['id' => $category->id]) }}" class="btn btn-brand">
+                        <i class="bx bx-plus me-1"></i> Add subcategory
+                    </a>
                 </div>
             </div>
         </div>
+
+        {{-- Subcategories --}}
+        <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Subcategories</h5>
+            </div>
+
+            @if ($subCategories->isEmpty())
+                <div class="empty-state">
+                    <i class="bx bx-folder-open"></i>
+                    <p class="mb-3">No subcategories in {{ $category->name }} yet.</p>
+                    <a href="{{ route('upload-subCategory', ['id' => $category->id]) }}" class="btn btn-brand btn-sm">
+                        <i class="bx bx-plus me-1"></i> Add the first subcategory
+                    </a>
+                </div>
+            @else
+                <div class="card-datatable table-responsive">
+                    <table class="table table-hover" id="subcategoriesTable" style="width: 100%;">
+                        <thead>
+                        <tr>
+                            <th>Subcategory</th>
+                            <th class="text-center">Programs</th>
+                            <th>Seasons</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($subCategories as $subCategory)
+                            @php
+                                $subPrograms = (int) ($programsPerSub[$subCategory->id] ?? 0);
+                                $nextSeason = ((int) $subCategory->seasons->max('season_number')) + 1;
+                            @endphp
+                            <tr>
+                                <td data-order="{{ $subCategory->name }}">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ $subCategory->thumbnailUrl }}" alt="" class="sub-thumb"
+                                             onerror="this.style.visibility='hidden'">
+                                        <div>
+                                            <div class="fw-semibold">{{ $subCategory->name }}</div>
+                                            @if ($subCategory->description)
+                                                <small class="text-muted sub-desc d-block">{{ \Illuminate\Support\Str::limit($subCategory->description, 90) }}</small>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center" data-order="{{ $subPrograms }}">
+                                    <span class="badge bg-label-secondary">{{ $subPrograms }}</span>
+                                </td>
+                                <td data-order="{{ $subCategory->seasons->count() }}">
+                                    <div class="season-list">
+                                        @forelse($subCategory->seasons as $season)
+                                            <span class="season-badge">
+                                                @if ($season->season_number)
+                                                    <span class="num">S{{ $season->season_number }}</span>
+                                                @endif
+                                                <span>{{ $season->name }}</span>
+                                                <span class="count" title="Programs in this season">· {{ (int) ($programsPerSeason[$season->id] ?? 0) }}</span>
+                                                <a href="{{ route('edit-season', ['id' => $season->id]) }}" class="btn btn-sm btn-icon" title="Edit season">
+                                                    <i class="bx bx-edit-alt"></i>
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-icon text-danger deleteSeasonButton"
+                                                        data-id="{{ $season->id }}" data-name="{{ $season->name }}" title="Delete season">
+                                                    <i class="bx bx-trash"></i>
+                                                </button>
+                                            </span>
+                                        @empty
+                                            <span class="text-muted small">No seasons</span>
+                                        @endforelse
+                                    </div>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary addSeasonButton"
+                                            data-id="{{ $subCategory->id }}" data-name="{{ $subCategory->name }}" data-next="{{ $nextSeason }}">
+                                        <i class="bx bx-plus"></i> Season
+                                    </button>
+                                    <a href="{{ route('edit-subCategory', ['id' => $subCategory->id]) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit subcategory">
+                                        <i class="bx bx-edit-alt"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-icon btn-outline-danger deleteSubcategoryButton"
+                                            data-id="{{ $subCategory->id }}" data-name="{{ $subCategory->name }}"
+                                            data-seasons="{{ $subCategory->seasons->count() }}" data-programs="{{ $subPrograms }}"
+                                            title="Delete subcategory">
+                                        <i class="bx bx-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </div>
 
-    <div class="modal" id="addSeasonModal" tabindex="-1" role="dialog" >
-        <div class="modal-dialog" role="document">
+    {{-- Add season --}}
+    <div class="modal fade" id="addSeasonModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Add season</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="subCategoryForm" action="{{route("store-season")}}"  class="row g-3" method="POST" >
-                        @csrf
-
-                        <div class="col-12">
-                            <h6 class="fw-semibold">Details</h6>
-                            <hr class="mt-0" />
+                <form action="{{ route('store-season') }}" method="POST">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add season <small class="text-muted fw-normal" id="addSeasonSubName"></small></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="subcategoryId" id="addSeasonSubId">
+                        <div class="mb-3">
+                            <label class="form-label" for="season_number">Season number</label>
+                            <input type="number" min="1" id="season_number" class="form-control" name="season_number" required>
                         </div>
-                        <div class="col-md-12">
-                            <label class="form-label" for="name">Season Number</label>
-                            <input type="number" id="season_number" class="form-control" placeholder="Season Number" name="season_number" required/>
+                        <div>
+                            <label class="form-label" for="season_name">Season name</label>
+                            <input type="text" id="season_name" class="form-control" name="name" maxlength="100" placeholder="e.g. Season 2" required>
                         </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label" for="name">Season Name</label>
-                            <input type="text" id="name" class="form-control" placeholder="season name" name="name" required/>
-                        </div>
-                        <input type="text" id="subcategoryIdAdding" class="hidden" name="subcategoryId" value="" hidden="" />
-
-                        <div class="col-12">
-                            <button type="submit" name="submitButton" class="btn btn-primary">Submit</button>
-                        </div>
-                    </form>
-                </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand">Add season</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 @endsection
 
-
 @section('vendors-js')
-    {{-- add js scripts used in current page--}}
-    <script src="{{ asset('') }}cms/vendor/libs/apexcharts/apexcharts.min.js"></script>
     <script src="{{ asset('') }}cms/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
-    <script src="{{asset('')}}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables/jquery.dataTables.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive/datatables.responsive.js"></script>
+    <script src="{{ asset('') }}cms/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.js"></script>
     <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endsection
 
 @section('page-js')
     <script>
+        $(function () {
+            var csrf = @json(csrf_token());
+            var baseUrl = @json(url('/'));
+            var $table = $('#subcategoriesTable');
 
+            if ($table.length) {
+                $table.DataTable({
+                    pageLength: 10,
+                    order: [[0, 'asc']],
+                    columnDefs: [{ targets: 3, orderable: false, searchable: false }],
+                    language: { search: '', searchPlaceholder: 'Search subcategories…' }
+                });
+            }
 
-    </script>
+            function escapeHtml(text) {
+                return $('<div>').text(text).html();
+            }
 
-    <script>
-        $(function() {
-            // Initialize DataTables plugin
-            var table = $('#DataTables_Table_0').DataTable({
-                processing: false,
-                serverSide: false,
-                suppressWarnings: true,
-
-
-                // Add class to the row for highlighting
-                createdRow: function(row, data, dataIndex) {
-                    $(row).addClass('clickable-row');
-                }
-            });
-
-            $('#DataTables_Table_0').on('click', '.editButton', function() {
-                var subcategoryId = $(this).data('id');
-
-                // Redirect or perform other actions for editing
-                window.location.href = '{{ url('/') }}/sub-categories/' + subcategoryId +'/edit';
-            });
-            $('#DataTables_Table_0').on('click', '.editSeasonButton', function() {
-                var seasonId = $(this).data('id');
-
-                // Redirect or perform other actions for editing
-                window.location.href = '{{ url('/') }}/seasons/' + seasonId +'/edit';
-            });
-            // Delete button click event
-// Delete button click event
-            $('.deleteButton').on('click', function() {
-
-                var subcategoryId = $(this).data('id');
-                // Show confirmation dialog
+            // Confirm, DELETE, then reload. Handlers are delegated so they keep working
+            // on every DataTables page (the old ones only worked on page 1).
+            function confirmDelete(url, title, html) {
                 Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the subcategory.',
+                    title: title,
+                    html: html,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: '{{ url('/') }}/sub-categories/' + subcategoryId +'/delete',
-                            type: 'DELETE',
-                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
+                    confirmButtonText: 'Yes, delete',
+                    showLoaderOnConfirm: true,
+                    preConfirm: function () {
+                        return $.ajax({ url: url, type: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf } })
+                            .catch(function (xhr) {
+                                var msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Could not delete. Please try again.';
+                                Swal.showValidationMessage(msg);
+                            });
+                    },
+                    allowOutsideClick: function () { return !Swal.isLoading(); }
+                }).then(function (result) {
+                    if (result.isConfirmed && result.value) {
+                        Swal.fire({ title: 'Deleted', text: result.value.message || 'Deleted.', icon: 'success', timer: 1200, showConfirmButton: false })
+                            .then(function () { location.reload(); });
                     }
                 });
-            });
-            // Delete button click event
-            $('.deleteSeasonButton').on('click', function() {
+            }
 
-                var seasonId = $(this).data('id');
-                // Show confirmation dialog
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: 'You are about to delete the season.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Perform deletion logic
-                        $.ajax({
-                            url: '{{ url('/') }}/seasons/' + seasonId +'/delete',
-                            type: 'DELETE',
-                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                            success: function(response) {
-                                // Show success message
-                                Swal.fire({
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    icon: 'success'
-                                });
-
-                                location.reload(); // Refresh window
-                            },
-                            error: function(xhr, status, error) {
-                                // Handle error response
-                                Swal.fire({
-                                    title: 'Error!',
-                                    text: xhr.responseJSON.error,
-                                    icon: 'error'
-                                });
-                            }
-                        });
-                    }
-                });
+            $(document).on('click', '.deleteSubcategoryButton', function () {
+                var b = $(this).data();
+                var extra = [];
+                if (b.seasons > 0) extra.push(b.seasons + ' season' + (b.seasons == 1 ? '' : 's'));
+                if (b.programs > 0) extra.push(b.programs + ' program' + (b.programs == 1 ? '' : 's'));
+                confirmDelete(
+                    baseUrl + '/sub-categories/' + b.id + '/delete',
+                    'Delete subcategory?',
+                    'You are about to delete <b>' + escapeHtml(b.name) + '</b>.' +
+                    (extra.length ? '<br><span class="text-danger">It still has ' + extra.join(' and ') + '.</span>' : '')
+                );
             });
 
-        });
-        const addSeasonButtons = document.querySelectorAll('.addButton');
+            $(document).on('click', '.deleteSeasonButton', function () {
+                var b = $(this).data();
+                confirmDelete(baseUrl + '/seasons/' + b.id + '/delete', 'Delete season?',
+                    'You are about to delete the season <b>' + escapeHtml(b.name) + '</b>.');
+            });
 
-        // Attach click event listener to each button
-        addSeasonButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                // Get the subcategory id from the button's data-id attribute
-                var subcategoryId = $(this).data('id');
-
-                // Set the category id in the modal
-                const subCategory = document.getElementById('subcategoryIdAdding');
-                subCategory.setAttribute('value', subcategoryId);
-
-                // Open the modal
-                const addSeasonModal = new bootstrap.Modal(document.getElementById('addSeasonModal'));
-                addSeasonModal.show();
+            $(document).on('click', '.addSeasonButton', function () {
+                var b = $(this).data();
+                $('#addSeasonSubId').val(b.id);
+                $('#addSeasonSubName').text('· ' + b.name);
+                $('#season_number').val(b.next);
+                $('#season_name').val('Season ' + b.next);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('addSeasonModal')).show();
             });
         });
-
     </script>
 @endsection
-

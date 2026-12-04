@@ -457,7 +457,7 @@ class CommentController extends Controller
         $comments = DB::table('comments')
             ->join('users', 'comments.userId', '=', 'users.id')
             ->where('comments.programid', '=', $programId)
-            ->select('users.name as user_name', 'comments.content', 'comments.created_at')
+            ->select('comments.id', 'users.name as user_name', 'comments.content', 'comments.created_at')
             ->orderBy('comments.created_at', 'desc')
             ->get();
 
@@ -598,33 +598,67 @@ class CommentController extends Controller
         }
     
         try {
-            // Store the deleted comment in the 'deleted_comments' table
-            DB::table('deleted_comments')->insert([
-                'comment_id' => $comment->id,
-                'user_id' => $comment->userId,  // Ensure correct field mapping
-                'content' => $comment->content,
-                'deleted_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-    
-            // Delete the original comment
-            $comment->delete();
-    
+            $this->archiveAndDelete($comment, $isOwner ? null : (int) $user->id);
+
             return response()->json([
                 'status' => 1,
                 'msg' => 'Comment deleted successfully'
             ], 200);
-    
+
         } catch (\Exception $e) {
-            \Log::error('Failed to store deleted comment: ' . $e->getMessage());
+            \Log::error('Failed to delete comment: ' . $e->getMessage());
             return response()->json([
                 'status' => 0,
-                'msg' => 'Failed to delete commdeleent'
+                'msg' => 'Failed to delete comment'
             ], 500);
         }
     }
-    
+
+    /**
+     * Portal: an admin removes a comment (Comments page → View → Delete).
+     * The comment is kept in deleted_comments and the removal goes in the activity log.
+     */
+    public function adminDestroy(Request $request, $id)
+    {
+        $comment = Comment::with('user:id,name')->find($id);
+        if (!$comment) {
+            return response()->json(['error' => 'This comment was already deleted.'], 404);
+        }
+
+        $this->archiveAndDelete($comment, (int) $request->user()->id);
+
+        $author = optional($comment->user)->name ?: 'a viewer';
+        \App\Services\AuditLog::record('comments', 'deleted',
+            "Deleted a comment by {$author} on program #{$comment->programId}: \"" . \Illuminate\Support\Str::limit($comment->content, 80) . '"',
+            'comment', $comment->id, null, [], ['content' => $comment->content, 'author_id' => $comment->userId]);
+
+        return response()->json(['message' => 'Comment deleted.']);
+    }
+
+    /** Copy a comment to deleted_comments, then remove it with its replies and reactions. */
+    private function archiveAndDelete(Comment $comment, ?int $deletedBy): void
+    {
+        $archive = [
+            'comment_id' => $comment->id,
+            'user_id'    => $comment->userId,
+            'content'    => $comment->content,
+            'deleted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        // deleted_by arrives with migration 2026_12_03_000000; keep working if it hasn't run yet.
+        if (\Illuminate\Support\Facades\Schema::hasColumn('deleted_comments', 'deleted_by')) {
+            $archive['deleted_by'] = $deletedBy;
+        }
+
+        DB::transaction(function () use ($comment, $archive) {
+            DB::table('deleted_comments')->insert($archive);
+
+            DB::table('replies')->where('commentId', $comment->id)->delete();
+            DB::table('reactions')->where('commentId', $comment->id)->delete();
+            $comment->delete();
+        });
+    }
 }
 
 //  // Update or insert session data

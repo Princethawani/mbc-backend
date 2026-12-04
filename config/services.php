@@ -36,6 +36,11 @@ return [
         'client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('GOOGLE_CLIENT_IDS', ''))))),
     ],
 
+    // Sign in with Apple: the iOS bundle ID, plus the Services ID if Android / web use Apple
+    'apple' => [
+        'client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('APPLE_CLIENT_IDS', 'com.mbc.mbcplus'))))),
+    ],
+
     // SMS gateway (Imosys) for OTP texts. The key is a secret: set it in .env only.
     'sms' => [
         'base_url' => env('SMS_API_BASE_URL', 'https://sms.imosys.mw'),

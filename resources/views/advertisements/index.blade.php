@@ -9,7 +9,8 @@
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
     <style>
-        .advert-card { border-radius: 15px; overflow: hidden; }
+        /* Always show advert cards: on the server a stylesheet was setting them to display:none. */
+        .advert-card { display: flex !important; flex-direction: column; border-radius: 15px; overflow: hidden; }
         .advert-video { aspect-ratio: 16 / 9; width: 100%; background: #111; display: block; }
     </style>
 @endsection

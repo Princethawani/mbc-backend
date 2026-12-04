@@ -129,8 +129,8 @@ Route::post('login', [UserController::class, 'loginAPI']);
 Route::post('register', [UserController::class, 'registerAPI']);
 Route::post('new-auth-otp', [UserController::class, 'resendOneTimePassword']);
 Route::post('otp-verification', [UserController::class, 'verifyOneTimePasswordAPI']);
-Route::post('otp-verification1', [UserController::class, 'verifyOneTimePasswordAPI1']);
-Route::post('reset-password', [UserController::class, 'resetPasswordAPI']);
+Route::post('otp-verification1', [UserController::class, 'verifyOneTimePasswordAPI1'])->middleware('throttle:10,1');
+Route::post('reset-password', [UserController::class, 'resetPasswordAPI'])->middleware('throttle:10,1');
 Route::post('social-login', [SocialLoginController::class, 'login'])->middleware('throttle:10,1');
 
 // General app info

@@ -75,7 +75,7 @@ Each test has an ID (e.g. **A3**). Mark it:
 | B2 | Click through each menu item. | Each page opens without an error. The current page is highlighted white in the menu. | ☐ |
 | B3 | Open a news article's **Edit** page. | **News** stays highlighted in the menu. | ☐ |
 | B4 | Look at the top bar on any page. | Shows the page name (e.g. "Payments"), today's date, a live-feed icon, and your initials, name and role. | ☐ |
-| B5 | Sign in as each test account and look at the menu. | Each role sees only its pages: **Newsroom** → News, Categories; **News Editor** → those plus Approvals; **Production** → TV Programs; **Commercial** → Subscriptions, Payments, Video/Radio Adverts. Only **Super Admin** sees Administration. | ☐ |
+| B5 | Sign in as each test account and look at the menu. | Each role sees only its pages: **Newsroom** → News, Categories; **News Editor** → those plus Approvals; **Production** → TV Programs; **Commercial** → Subscriptions, Payments, Video Adverts. Only **Super Admin** sees Administration. | ☐ |
 | B6 | On a phone-width window, tap the ☰ icon. | The menu slides in; the ✕ closes it. | ☐ |
 | B7 | Look at the side-menu logo. | "mbc" in red, "inspiring the nation" in black, on a white card. | ☐ |
 
@@ -138,10 +138,8 @@ Use **Test Commercial** (staff) and **Test Commercial Approver**.
 | F1 | **Video Adverts → Upload advert**: `[TEST] Video ad`, start date today, end date next week, MP4. | Pending approval. Approver emailed. | ☐ |
 | F2 | Look at the card. | Shows the run dates, a **Live** badge (inside the dates) and "N days left". | ☐ |
 | F3 | Use the tabs **All / Live now / Scheduled / Ended**. | Counts and lists match the dates. | ☐ |
-| F4 | **Radio Adverts → Upload**: `[TEST] Radio ad` with an MP3. | Pending approval; the card has an audio player. | ☐ |
-| F5 | Edit the radio advert and **replace the audio** with another MP3. | Saves and plays the new audio. *(This used to fail.)* | ☐ |
-| F6 | Edit any advert and change **only the title** (no new file). | Saves without asking for the file again. | ☐ |
-| F7 | As **Commercial Approver**, approve both. | Both show in the app during their run dates. | ☐ |
+| F4 | Edit any advert and change **only the title** (no new file). | Saves without asking for the file again. | ☐ |
+| F5 | As **Commercial Approver**, approve it. | It shows in the app during its run dates. | ☐ |
 
 ## 7. Activity Log (as Test ICT)
 

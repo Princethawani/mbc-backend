@@ -28,6 +28,7 @@ class AuditLog
         'adverts'       => 'Adverts',
         'categories'    => 'Categories & seasons',
         'push_messages' => 'Push messages',
+        'comments'      => 'Comments',
         'live_feed'     => 'Live feed',
         'streams'       => 'Streams & schedules',
         'voting'        => 'Voting & polls',
@@ -44,8 +45,7 @@ class AuditLog
 
     /** Approval content types → log section. */
     private const TYPE_SECTIONS = [
-        'news' => 'news', 'program' => 'programs', 'advert' => 'adverts',
-        'radio_advert' => 'adverts', 'promo_advert' => 'adverts',
+        'news' => 'news', 'program' => 'programs', 'advert' => 'adverts', 'promo_advert' => 'adverts',
     ];
 
     private const NEVER_LOG_FIELDS = ['password', 'password_confirmation', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', '_token', '_method'];
@@ -126,9 +126,10 @@ class AuditLog
         $map = [
             '~^(news|store-news)~'                                            => 'news',
             '~^(programs|store-program)~'                                     => 'programs',
-            '~^(advertisements|store-advert|radio-adverts|store-radio-advert|promo-adverts|store-promo-advert)~' => 'adverts',
+            '~^(advertisements|store-advert|promo-adverts|store-promo-advert)~' => 'adverts',
             '~^(categories|store-category|sub-categories|store-subcategory|seasons|store-season)~' => 'categories',
             '~^(push-messages|store-push-message)~'                           => 'push_messages',
+            '~^comments~'                                                     => 'comments',
             '~^dashboard/live/feed~'                                          => 'live_feed',
             '~^(radiostreamprograms|tvstreamprograms|store-(radio|tv)-stream-programs|store-stream|store-podcast-url)~' => 'streams',
             '~^(poll-options|store-option|store-voting-link|voting)~'          => 'voting',

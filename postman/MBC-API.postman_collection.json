@@ -79,6 +79,10 @@
     {
       "key": "google_id_token",
       "value": ""
+    },
+    {
+      "key": "apple_id_token",
+      "value": ""
     }
   ],
   "item": [
@@ -387,6 +391,58 @@
           }
         },
         {
+          "name": "Social login (Apple)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.access_token) {",
+                  "    pm.collectionVariables.set('token', res.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"provider\": \"apple\",\n    \"id_token\": \"{{apple_id_token}}\",\n    \"authorization_code\": \"\",\n    \"email\": \"\",\n    \"name\": \"\",\n    \"latitude\": \"\",\n    \"longitude\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social-login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social-login"
+              ]
+            },
+            "description": "Sign in / auto-register with an Apple identity token (`identityToken` from Sign in with Apple; skips OTP). Send `name` on the first sign-in: Apple gives the app the user's name only once and never puts it in the token. Later sign-ins may carry no email; the Apple user id is enough for a returning user. Same response as the Google login. Rate limited to 10/min. `email` / `name`: send them on the first sign-in (Apple gives them once); `email` is used only when the token has none. `authorization_code` is accepted but not used."
+          }
+        },
+        {
           "name": "Reset password",
           "request": {
             "method": "POST",
@@ -409,7 +465,7 @@
                 "reset-password"
               ]
             },
-            "description": "⚠ Security: currently resets without an OTP (see security review).",
+            "description": "Step 3 of the reset: Resend OTP (action=password) -> Verify OTP (password reset) -> this, within 10 minutes. Or add \"code\" here and skip the verify step. Signs the user out everywhere.",
             "auth": {
               "type": "noauth"
             },

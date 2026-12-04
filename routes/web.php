@@ -52,6 +52,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'staff'])->
     Route::get('/comments/{programId}', [\App\Http\Controllers\CommentController::class, 'getComments'])->name('comments.show');
     Route::get('/programs/comments/{programId}', [\App\Http\Controllers\CommentController::class, 'showComments'])->name('programs.comments');
     Route::get('/export-programs', [\App\Http\Controllers\CommentController::class, 'exportToExcel'])->name('export.programs');
+    Route::delete('/comments/{id}/delete', [\App\Http\Controllers\CommentController::class, 'adminDestroy'])
+        ->middleware('role:Super Admin')->name('comments.delete');
 
     // ---- Approvals (approvers; the controller also checks the department) ----
     Route::middleware('role:Super Admin|News Editor|Programmes Approver|Commercial Approver')->group(function () {
@@ -84,14 +86,6 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'staff'])->
         Route::get('promo-adverts/{id}/edit', [\App\Http\Controllers\PromoAdvertsController::class, 'edit'])->name('edit-promo-advert');
         Route::put('promo-adverts/{id}/update', [\App\Http\Controllers\PromoAdvertsController::class, 'update'])->name('update-promo-advert');
 
-        // radio adverts
-        Route::get('radio-adverts', [\App\Http\Controllers\RadioAdvertsController::class, 'index'])->name('radio-adverts');
-        Route::post('/store-radio-advert', [\App\Http\Controllers\RadioAdvertsController::class, 'store'])->name('store-radio-advert');
-        Route::get('/upload-radio-advert', [\App\Http\Controllers\RadioAdvertsController::class, 'create'])->name('upload-radio-advert');
-        Route::post('/search-radio-advert', [\App\Http\Controllers\RadioAdvertsController::class, 'search'])->name('search-radio-advert');
-        Route::delete('radio-adverts/{id}/delete', [\App\Http\Controllers\RadioAdvertsController::class, 'delete'])->name('delete-radio-advert');
-        Route::get('radio-adverts/{id}/edit', [\App\Http\Controllers\RadioAdvertsController::class, 'edit'])->name('edit-radio-advert');
-        Route::put('radio-adverts/{id}/update', [\App\Http\Controllers\RadioAdvertsController::class, 'update'])->name('update-radio-advert');
     });
 
     // ---- News (news, categories, subcategories, seasons) ---------------------

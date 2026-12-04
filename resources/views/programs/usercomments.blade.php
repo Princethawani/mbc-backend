@@ -2,6 +2,10 @@
 
 @section('title', config('app.name').": Comments")
 
+@section('vendor-css')
+    <link rel="stylesheet" href="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.css" />
+@endsection
+
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('') }}cms/vendor/css/pages/card-analytics.css" />
     <style>
@@ -133,9 +137,18 @@
     </div>
 @endsection
 
+@section('vendors-js')
+    <script src="{{ asset('') }}cms/vendor/libs/sweetalert2/sweetalert2.js"></script>
+@endsection
+
 @section('page-js')
     <script>
         (function () {
+            // Admins (Super Admin) can delete comments; the server checks this too.
+            const canDelete = @json((bool) optional(auth()->user())->hasRole('Super Admin'));
+            const deleteUrl = id => @json(route('comments.delete', ['id' => '__ID__'])).replace('__ID__', id);
+            let openButton = null; // the "View" button of the program whose comments are open
+
             // Client-side search over channel name and program ID.
             const rows = Array.from(document.querySelectorAll('#programsTable tbody tr[data-search]'));
             const noMatchRow = document.getElementById('noMatchRow');
@@ -177,6 +190,7 @@
 
             document.querySelectorAll('.view-comments').forEach(button => {
                 button.addEventListener('click', () => {
+                    openButton = button;
                     title.textContent = button.dataset.title;
                     meta.textContent = Number(button.dataset.count).toLocaleString() + ' comments';
                     list.replaceChildren();
@@ -201,12 +215,54 @@
                                 header.append(el('span', 'fw-semibold', name), el('small', 'text-muted', formatDate(comment.created_at)));
                                 body.append(header, el('div', 'comment-body', comment.content || ''));
                                 item.append(el('span', 'comment-avatar', name.trim().charAt(0).toUpperCase() || '?'), body);
+                                if (canDelete && comment.id) {
+                                    const del = el('button', 'btn btn-sm btn-outline-danger align-self-start flex-shrink-0');
+                                    del.type = 'button';
+                                    del.title = 'Delete comment';
+                                    del.append(el('i', 'bx bx-trash'));
+                                    del.addEventListener('click', () => deleteComment(comment, name, item));
+                                    item.append(del);
+                                }
                                 list.append(item);
                             });
                         })
                         .catch(() => showState('bx-error-circle', 'Could not load comments. Please try again.'));
                 });
             });
+            // Confirm, delete, then update the list and the counts without reloading.
+            function deleteComment(comment, name, item) {
+                const preview = (comment.content || '').length > 120 ? comment.content.slice(0, 120) + '…' : (comment.content || '');
+                Swal.fire({
+                    title: 'Delete this comment?',
+                    text: name + ': "' + preview + '"', // text, not html: content is user-supplied
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    confirmButtonText: 'Delete',
+                    reverseButtons: true,
+                    showLoaderOnConfirm: true,
+                    allowOutsideClick: () => !Swal.isLoading(),
+                    preConfirm: () => fetch(deleteUrl(comment.id), {
+                        method: 'DELETE',
+                        headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' }
+                    }).then(response => response.json().catch(() => ({})).then(data => {
+                        if (!response.ok) throw new Error(data.error || data.message || 'Could not delete. Please try again.');
+                        return data;
+                    })).catch(error => Swal.showValidationMessage(error.message))
+                }).then(result => {
+                    if (!result.isConfirmed || !result.value) return;
+                    item.remove();
+                    if (openButton) {
+                        const count = Math.max(0, Number(openButton.dataset.count) - 1);
+                        openButton.dataset.count = count;
+                        meta.textContent = count.toLocaleString() + ' comments';
+                        const cell = openButton.closest('tr').querySelector('td:nth-child(4) .fw-semibold');
+                        if (cell) cell.textContent = count.toLocaleString();
+                    }
+                    if (!list.querySelector('.comment-item')) showState('bx-message-alt-x', 'No comments for this program.');
+                    Swal.fire({ title: 'Deleted', icon: 'success', timer: 1000, showConfirmButton: false });
+                });
+            }
         })();
     </script>
 @endsection

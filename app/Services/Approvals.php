@@ -48,11 +48,6 @@ class Approvals
             'edit_route' => 'edit-advert', 'icon' => 'bx-movie-play',
             'media' => ['videoUrl' => 'video'],
         ],
-        'radio_advert' => [
-            'label' => 'Radio advert', 'table' => 'radio_adverts', 'department' => 'commercial',
-            'edit_route' => 'edit-radio-advert', 'icon' => 'bx-radio',
-            'media' => ['audioUrl' => 'audio'],
-        ],
         'promo_advert' => [
             'label' => 'Promo advert', 'table' => 'promo_adverts', 'department' => 'commercial',
             'edit_route' => 'edit-promo-advert', 'icon' => 'bx-movie',

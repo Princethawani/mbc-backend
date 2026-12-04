@@ -105,6 +105,7 @@ paths:
     post:
       tags: [Auth & OTP]
       summary: Verify OTP (password reset)
+      description: Step 2 of the password reset. Then call `POST /reset-password` within 10 minutes. Rate limited to 10/min.
       security: []
       requestBody:
         required: true
@@ -178,10 +179,17 @@ paths:
   /social-login:
     post:
       tags: [Auth & OTP]
-      summary: Social login (Google)
+      summary: Social login (Google, Apple)
       description: |
-        Sign in, or sign up automatically, with a Google ID token (no OTP). If `needs_country`
-        is `true`, call `PATCH /profile/country` before letting the user in. Rate limited to 10/min.
+        Sign in, or sign up automatically, with a Google ID token or an Apple identity token
+        (no OTP). If `needs_country` is `true`, call `PATCH /profile/country` before letting the
+        user in. Rate limited to 10/min.
+
+        Apple: send the `identityToken` as `id_token`. Apple gives the app the user's name on the
+        first sign-in only and never puts it in the token, so send it as `name` then. Later
+        Apple tokens may carry no email; a returning user is found by their Apple user id. A new
+        Apple user without an email in the token is still created (with the sent `email`, if it is
+        not already taken, or none).
       security: []
       requestBody:
         required: true
@@ -191,8 +199,11 @@ paths:
               type: object
               required: [provider, id_token]
               properties:
-                provider: { type: string, enum: [google] }
+                provider: { type: string, enum: [google, apple] }
                 id_token: { type: string, maxLength: 4096 }
+                name: { type: string, maxLength: 255, nullable: true, description: "Display name for a new account (Apple's first sign-in). Google's token name wins." }
+                email: { type: string, format: email, nullable: true, description: "Apple only, first sign-in. Used only when the token has no email: stored unverified on a new account, never used to link an existing one." }
+                authorization_code: { type: string, maxLength: 4096, nullable: true, description: "Apple only. Accepted, not used." }
                 latitude: { type: string, nullable: true }
                 longitude: { type: string, nullable: true }
       responses:
@@ -219,7 +230,16 @@ paths:
     post:
       tags: [Auth & OTP]
       summary: Reset password
-      description: "**Security note:** currently resets without checking an OTP."
+      description: |
+        Sets a new password after the user proved they own the account:
+
+        1. `POST /new-auth-otp` with `{username, action: "password"}` (code sent by SMS / email)
+        2. `POST /otp-verification1` with `{username, code, action: "password"}`
+        3. `POST /reset-password` with `{username, new_password}` **within 10 minutes** of step 2
+
+        Or skip step 2 and send the `code` here. The code works once; the user is signed out
+        on every device and must log in with the new password. A missing / wrong / used code
+        and an unknown account all get the same 424 answer. Rate limited to 10/min.
       security: []
       requestBody:
         required: true
@@ -229,12 +249,28 @@ paths:
               type: object
               required: [username, new_password]
               properties:
-                username: { type: string }
+                username: { type: string, description: "Same email / phone used in steps 1-2." }
                 new_password: { type: string, minLength: 8, format: password }
+                code: { type: string, minLength: 6, maxLength: 6, description: "Optional: the code from step 1, if step 2 was skipped." }
       responses:
-        "201": { $ref: "#/components/responses/Success" }
+        "201":
+          description: Password changed; send the user to login.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          next_page: { type: string, example: login }
         "422": { $ref: "#/components/responses/ValidationError" }
-        "424": { $ref: "#/components/responses/Failed" }
+        "424":
+          description: No valid verified code for this account (or the account does not exist).
+          content: { application/json: { schema: { $ref: "#/components/schemas/Envelope" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /validate-token:
     post:
