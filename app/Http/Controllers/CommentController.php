@@ -15,6 +15,7 @@ use App\Helpers\Helper;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use App\Models\DeletedComment;
+use App\Services\CommentFilter;
 
 
 use App\Exports\ProgramsExport;
@@ -48,25 +49,10 @@ class CommentController extends Controller
         // Validate the input data
         $validatedData = $request->validate([
             'programId' => 'required|exists:live_stream_settings,programId',
-            'content' => 'required',
+            'content' => 'required|string|max:' . CommentFilter::MAX_LENGTH,
         ]);
 
-        $unwantedWords = \DB::table('unwanted_comment_words')->pluck('word')->toArray();
-
-        // Check if any of the unwanted words appear in the content
-        $contentWords = explode(' ', strtolower($validatedData['content'])); // Convert content to an array of words and make it lowercase
-        $containsUnwantedWord = false;
-        // dd($contentWords);
-
-
-        foreach ($contentWords as $word) {
-            if (in_array(strtolower($word), $unwantedWords)) {
-                $containsUnwantedWord = true;
-                break;
-            }
-        }
-
-        if ($containsUnwantedWord) {
+        if (CommentFilter::containsUnwantedWord($validatedData['content'])) {
             return Helper::APIResponse(0, 'Your comment contains inappropriate words and cannot be posted.', HTTP_BAD_REQUEST);
         }
 
@@ -179,74 +165,59 @@ class CommentController extends Controller
 
     public function reaction(Request $request)
     {
-        // Validate the input data (no need for userId validation)
         $validatedData = $request->validate([
             'commentId' => 'required|exists:comments,id',
-            'reaction' => 'required|string',
+            'reaction' => 'required|in:' . implode(',', Reaction::TYPES),
         ]);
 
-        // Get the authenticated user's ID
         $userId = auth()->id();
-        $commentId = $validatedData['commentId'];
-        $reaction = $validatedData['reaction'];
 
-        // Find the existing reaction for the user and comment
-        $existingReaction = Reaction::where('userId', $userId)
-            ->where('commentId', $commentId)
-            ->first();
+        // One reaction per user per comment: reacting again replaces it.
+        Reaction::updateOrCreate(
+            ['userId' => $userId, 'commentId' => $validatedData['commentId']],
+            ['reaction' => $validatedData['reaction']]
+        );
 
-        if ($existingReaction) {
-            // Update the existing reaction
-            $existingReaction->reaction = $reaction;
-            $existingReaction->save();
-        } else {
-            // Create a new reaction
-            $newReaction = new Reaction();
-            $newReaction->userId = $userId;
-            $newReaction->commentId = $commentId;
-            $newReaction->reaction = $reaction;
-            $newReaction->save();
-            $existingReaction = $newReaction;
+        return Helper::APIResponse(1, 'Reaction sent!', HTTP_SUCCESS, $this->reactionSummary($validatedData['commentId'], $userId));
+    }
+
+    /** DELETE /api/comments/{commentId}/reaction: take back the signed-in user's reaction. */
+    public function removeReaction($commentId)
+    {
+        if (!Comment::whereKey($commentId)->exists()) {
+            return Helper::APIResponse(0, 'Comment not found', 404);
         }
 
-        // Load the associated comment and user data
+        $userId = auth()->id();
+        Reaction::where('userId', $userId)->where('commentId', $commentId)->delete();
+
+        return Helper::APIResponse(1, 'Reaction removed', 200, $this->reactionSummary($commentId, $userId));
+    }
+
+    /** The comment with its reaction totals, in the same shape as fetchComments. */
+    private function reactionSummary($commentId, $userId): array
+    {
         $comment = Comment::with(['user' => function ($query) {
             $query->select('id', 'profile_photo_path', 'name');
         }])
             ->with(['reactions' => function ($query) {
                 $query->select('commentId', 'reaction', 'userId');
             }])
-            ->find($commentId);
+            ->findOrFail($commentId);
 
-        if (!$comment) {
-            return response()->json(['message' => 'Comment not found!'], 404);
-        }
-
-        // Count total reactions and organize them by type
-        $totalReactions = $comment->reactions->count();
         $reactionCounts = $comment->reactions->groupBy('reaction')->map(function ($group) {
             return $group->count();
         });
-
-        // User reaction
         $userReaction = $comment->reactions->firstWhere('userId', $userId);
-        $userReactionType = $userReaction ? $userReaction->reaction : null;
 
-        // Set reactionCounts to null if there are no reactions
-        $reactionCounts = $reactionCounts->isEmpty() ? null : $reactionCounts;
-
-        // Return the response in the same structure as fetchComments
-        $response = [
-            'userReaction' => $userReactionType,
+        return [
+            'userReaction' => $userReaction ? $userReaction->reaction : null,
             'id' => $comment->id,
             'content' => $comment->content,
             'user' => $comment->user,
-            'totalReactions' => $totalReactions,
-            'reactionCounts' => $reactionCounts,
+            'totalReactions' => $comment->reactions->count(),
+            'reactionCounts' => $reactionCounts->isEmpty() ? null : $reactionCounts,
         ];
-
-        return Helper::APIResponse(1, 'Reaction sent!', HTTP_SUCCESS, $response);
-
     }
 
 
@@ -365,8 +336,12 @@ class CommentController extends Controller
     {
         $validatedData = $request->validate([
             'commentId' => 'required|exists:comments,id',
-            'content' => 'required',
+            'content' => 'required|string|max:' . CommentFilter::MAX_LENGTH,
         ]);
+
+        if (CommentFilter::containsUnwantedWord($validatedData['content'])) {
+            return Helper::APIResponse(0, 'Your reply contains inappropriate words and cannot be posted.', HTTP_BAD_REQUEST);
+        }
 
         $reply = new Reply();
         // Always use the authenticated user; a client-supplied userId is ignored
@@ -376,13 +351,21 @@ class CommentController extends Controller
 
         $reply->save();
 
-        // Eager load the 'user' relationship
-        $reply->load('user');
+        $reply->load('user:id,name,profile_photo_path');
 
-        // Broadcast the FetchComments event
-//        event(new FetchComments([$reply]));
-
-        return response()->json(['message' => 'Reply sent!']);
+        // Same shape as an item from GET /api/comments/{commentId}/replies
+        return Helper::APIResponse(1, 'Reply sent!', HTTP_SUCCESS, [
+            'id' => $reply->id,
+            'commentId' => (int) $reply->commentId,
+            'content' => $reply->content,
+            'created_at' => optional($reply->created_at)->toIso8601String(),
+            'is_mine' => true,
+            'user' => [
+                'id' => $reply->user->id,
+                'name' => $reply->user->name,
+                'avatar_url' => ProgramCommentsController::avatarUrl($reply->user->profile_photo_path),
+            ],
+        ]);
     }
 
 //checking whether users has reacted to a comment or not

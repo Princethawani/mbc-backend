@@ -815,15 +815,18 @@ paths:
               required: [programId, content]
               properties:
                 programId: { type: string, description: "A `live_stream_settings.programId`." }
-                content: { type: string }
+                content: { type: string, maxLength: 255 }
       responses:
         "201": { description: "Comment posted." }
+        "400": { description: "Contains a blocked word (`status` 0)." }
         "422": { $ref: "#/components/responses/ValidationError" }
 
   /fetch-comments:
     post:
       tags: [Program Comments]
-      summary: Fetch comments
+      summary: Fetch comments (deprecated)
+      deprecated: true
+      description: Returns every comment at once, unordered. Use `GET /programs/{programId}/comments` instead.
       requestBody:
         required: true
         content:
@@ -835,6 +838,57 @@ paths:
                 programId: { type: string }
       responses:
         "200": { description: "Comments." }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /programs/{programId}/comments:
+    get:
+      tags: [Program Comments]
+      summary: Program comments (paginated)
+      description: |
+        Newest first, `limit` per page. To load older comments, send `meta.next_cursor` back as `cursor`
+        until `meta.has_more` is false. To check for new comments, send `since_id` = the newest comment id
+        the app is showing. Answers HTTP **200**.
+      parameters:
+        - { name: programId, in: path, required: true, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "`meta.next_cursor` from the previous page." }
+        - { name: since_id, in: query, schema: { type: integer }, description: "Only comments with a higher id." }
+      responses:
+        "200":
+          description: One page of comments.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/FeedComment" } }
+                      meta: { $ref: "#/components/schemas/CursorMeta" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /comments/{commentId}/replies:
+    get:
+      tags: [Program Comments]
+      summary: Replies to a comment (paginated)
+      description: Oldest first. Pages the same way as `GET /programs/{programId}/comments`. Answers HTTP **200**.
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: One page of replies.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/FeedReply" } }
+                      meta: { $ref: "#/components/schemas/CursorMeta" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
 
   /comments/{commentId}:
@@ -861,9 +915,19 @@ paths:
               required: [commentId, content]
               properties:
                 commentId: { type: integer }
-                content: { type: string }
+                content: { type: string, maxLength: 255 }
       responses:
-        "201": { description: "Reply posted." }
+        "201":
+          description: Reply posted; `data` is the new reply.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/FeedReply" }
+        "400": { description: "Contains a blocked word (`status` 0)." }
         "422": { $ref: "#/components/responses/ValidationError" }
 
   /replies/{programId}:
@@ -889,10 +953,22 @@ paths:
               required: [commentId, reaction]
               properties:
                 commentId: { type: integer }
-                reaction: { type: string, example: like }
+                reaction: { type: string, enum: [like, love, laugh, angry, wow] }
+      description: One reaction per user per comment; reacting again replaces it. `data` is the comment with its new totals.
       responses:
-        "200": { description: "Reaction saved." }
+        "201": { $ref: "#/components/responses/Success" }
         "422": { $ref: "#/components/responses/ValidationError" }
+
+  /comments/{commentId}/reaction:
+    delete:
+      tags: [Program Comments]
+      summary: Remove my reaction
+      description: Takes back the signed-in user's reaction (no error if there was none). `data` is the comment with its new totals.
+      parameters:
+        - { $ref: "#/components/parameters/commentId" }
+      responses:
+        "200": { $ref: "#/components/responses/Success" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /reaction/status/{commentId}:
     get:
@@ -1263,6 +1339,44 @@ components:
       schema: { type: integer }
 
   schemas:
+    FeedUser:
+      type: object
+      nullable: true
+      description: "null if the author's account was deleted."
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        avatar_url: { type: string, nullable: true, description: "Full URL; null when the user has no photo." }
+
+    FeedComment:
+      type: object
+      properties:
+        id: { type: integer }
+        content: { type: string }
+        created_at: { type: string, format: date-time }
+        is_mine: { type: boolean, description: "Posted by the signed-in user (show the delete button)." }
+        user: { $ref: "#/components/schemas/FeedUser" }
+        userReaction: { type: string, nullable: true, enum: [like, love, laugh, angry, wow], description: "The signed-in user's reaction." }
+        totalReactions: { type: integer }
+        reactionCounts: { type: object, additionalProperties: { type: integer }, example: { like: 2, love: 1 }, description: "Empty object when there are none." }
+        replies_count: { type: integer }
+
+    FeedReply:
+      type: object
+      properties:
+        id: { type: integer }
+        commentId: { type: integer }
+        content: { type: string }
+        created_at: { type: string, format: date-time }
+        is_mine: { type: boolean }
+        user: { $ref: "#/components/schemas/FeedUser" }
+
+    CursorMeta:
+      type: object
+      properties:
+        next_cursor: { type: string, nullable: true, description: "Send as `cursor` for the next page; null on the last page." }
+        has_more: { type: boolean }
+
     Envelope:
       type: object
       properties:

@@ -33,7 +33,7 @@ class Comment extends Model
 //    Wongani Msumba
     public function replies()
     {
-        return $this->hasMany(Reply::class);
+        return $this->hasMany(Reply::class, 'commentId');
     }
     public function reactions()
     {

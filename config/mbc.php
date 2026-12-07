@@ -37,6 +37,8 @@ return [
         'in_app_enabled'     => env('OTP_IN_APP_ENABLED'),
         // Local development only (APP_ENV=local): include the code in API responses.
         'return_in_response' => env('OTP_RETURN_IN_RESPONSE', false),
+        // Local development only (APP_ENV=local or development): print codes in the terminal and log instead of sending SMS/email.
+        'console'            => env('OTP_CONSOLE', false),
     ],
 
     'subscription_enabled' => env('SUBSCRIPTION_ENABLED'),

@@ -7,6 +7,7 @@ defined('HTTP_SUCCESS')                     || define('HTTP_SUCCESS', 201);
 defined('HTTP_NOT_COMPLETED')               || define('HTTP_NOT_COMPLETED', 202);
 defined('HTTP_NONE_AUTHORITATIVE')          || define('HTTP_NONE_AUTHORITATIVE', 203);
 defined('HTTP_SUCCESS_NO_CONTENT')          || define('HTTP_SUCCESS_NO_CONTENT', 204);
+defined('HTTP_BAD_REQUEST')               || define('HTTP_BAD_REQUEST', 400);
 defined('HTTP_CONFLICT')                    || define('HTTP_CONFLICT', 409);
 defined('HTTP_UNAUTHORIZED')                || define('HTTP_UNAUTHORIZED', 401);
 defined('HTTP_UNPROCESSABLE')               || define('HTTP_UNPROCESSABLE', 422);

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdvertController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\ProgramCommentsController;
 use App\Http\Controllers\CommentNewsController;
 use App\Http\Controllers\CommentTVController;
 use App\Http\Controllers\DeleteAccountController;
@@ -94,10 +95,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Program comments, replies & reactions
     Route::post('comments', [CommentController::class, 'store']);
     Route::delete('comments/{commentId}', [CommentController::class, 'destroy']);
-    Route::post('fetch-comments', [CommentController::class, 'fetchComments']);
+    Route::post('fetch-comments', [CommentController::class, 'fetchComments']); // deprecated: use GET programs/{programId}/comments
+    Route::get('programs/{programId}/comments', [ProgramCommentsController::class, 'index']);
+    Route::get('comments/{commentId}/replies', [ProgramCommentsController::class, 'replies']);
     Route::post('reply', [CommentController::class, 'reply']);
     Route::get('replies/{programId}', [RepliesController::class, 'index']);
     Route::post('reaction', [CommentController::class, 'reaction']);
+    Route::delete('comments/{commentId}/reaction', [CommentController::class, 'removeReaction']);
     Route::get('reaction/status/{commentId}', [CommentController::class, 'getUserReactionStatus']);
     Route::get('comments/{commentId}/reactions/count', [CommentController::class, 'getReactionCount']);
     Route::get('comments/{commentId}/reactions', [CommentController::class, 'getReactions']);

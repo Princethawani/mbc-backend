@@ -9,6 +9,9 @@ class Reaction extends Model
 {
     use HasFactory;
 
+    /** Allowed values of reactions.reaction (a database enum). */
+    const TYPES = ['like', 'love', 'laugh', 'angry', 'wow'];
+
     protected $fillable = [
         'userId',
         'commentId',

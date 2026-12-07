@@ -28,11 +28,11 @@ class StreamControllers extends Controller
 
         libxml_use_internal_errors(true);
         $jsonContent = file_get_contents($rssUrl);
-//        dd($jsonContent);
+      
 
 
         $data = json_decode($jsonContent, true);
-//        dd($data);
+
 
         // Check for errors in decoding JSON
         if ($data === null) {
@@ -147,7 +147,7 @@ class StreamControllers extends Controller
     public function retrieveStreams()
     {
         $streams = LiveStreamSetting::all();
-//        dd($streams);
+
 
         // Prepare the response with only necessary fields (id, channel, and url)
         $filteredStreams = $streams->map(function($stream) {

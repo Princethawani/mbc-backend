@@ -63,6 +63,19 @@ class UserController extends Controller
         return $data;
     }
 
+    /** Local development: OTP_CONSOLE=true prints codes to the terminal/log instead of sending them. */
+    private function otpToConsole(): bool
+    {
+        return app()->environment('local', 'development') && filter_var(config('mbc.otp.console', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    private function printOtp(string $username, string $otp, string $action): void
+    {
+        $line = "[OTP] {$action} code for {$username}: {$otp}";
+        file_put_contents('php://stderr', "\n{$line}\n");
+        \Log::info($line);
+    }
+
     public function registerAPI(Request $request) {
         $validationRules = [
 //            'token'  => 'required|string',
@@ -173,34 +186,40 @@ class UserController extends Controller
 
                 $mailMessage = "Your verification code is {$otp}, this can only be used once.";
 
-                if($usernameColumn === "email" && config('mbc.otp.email_enabled')) {
-                    $channel = "email";
-                    $mailView = "emails.pincode";
-                    $mailSubject = "MBC Verification Code";
-                    $mailSalutation = "Dear ". empty($user->name) ? $user->email : $user->name;
-                    try {
-                        $mail = Mail::to($user->email)->send(new MailSender("$mailSubject", "$mailSalutation", "$mailMessage", "$mailView"));
-                    }
-                    catch (Exception $exception) {
-                        throw new Exception("We failed to send you an email, check your email settings and try again later or contact support");
-                    }
+                if ($this->otpToConsole()) {
+                    $channel = $usernameColumn === "email" ? "email" : "sms";
+                    $this->printOtp($username, $otp, "registration");
                 }
                 else {
-
-                    if(config('mbc.otp.sms_enabled'))
-                    {
-                        # send SMS if country is Malawi or Email for International
-                        $channel = "sms";
-
+                    if($usernameColumn === "email" && config('mbc.otp.email_enabled')) {
+                        $channel = "email";
+                        $mailView = "emails.pincode";
+                        $mailSubject = "MBC Verification Code";
+                        $mailSalutation = "Dear ". empty($user->name) ? $user->email : $user->name;
                         try {
-                            $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
-                                'access_key' => config('services.sms.key'),
-                                'phone' => $phone,
-                                'message' => $mailMessage,
-                            ));
+                            $mail = Mail::to($user->email)->send(new MailSender("$mailSubject", "$mailSalutation", "$mailMessage", "$mailView"));
                         }
                         catch (Exception $exception) {
-                            throw new Exception("We failed to send you an sms, check your sms settings and try again later or contact support");
+                            throw new Exception("We failed to send you an email, check your email settings and try again later or contact support");
+                        }
+                    }
+                    else {
+
+                        if(config('mbc.otp.sms_enabled'))
+                        {
+                            # send SMS if country is Malawi or Email for International
+                            $channel = "sms";
+
+                            try {
+                                $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
+                                    'access_key' => config('services.sms.key'),
+                                    'phone' => $phone,
+                                    'message' => $mailMessage,
+                                ));
+                            }
+                            catch (Exception $exception) {
+                                throw new Exception("We failed to send you an sms, check your sms settings and try again later or contact support");
+                            }
                         }
                     }
                 }
@@ -936,6 +955,9 @@ public function verifyOneTimePassword(Request $request) {
             // If an OTP already exists and is still pending, resend it
             if ($existingOtp) {
                 $otp = $existingOtp->code; // Reuse the existing OTP if still valid
+                if ($this->otpToConsole()) {
+                    $this->printOtp($username, $otp, $action);
+                }
             } else {
                 // Generate a new OTP if none exists or the old one has expired
                 $otp1 = Helper::GenerateUniqueNumber(100, 999);
@@ -944,31 +966,36 @@ public function verifyOneTimePassword(Request $request) {
 
                 $mailMessage = "Your verification code is {$otp}, this can only be used once.";
 
-                if ($isEmail && config('mbc.otp.email_enabled')) {
-                    // Send OTP to email
-                    $mailView = "emails.pincode";
-                    $mailSubject = "MBC Verification Code";
-                    $mailSalutation = "Dear User";
-                    try {
-                        // Send the OTP email
-                        Mail::to($username)->send(new MailSender($mailSubject, $mailSalutation, $mailMessage, $mailView));
-                    } catch (Exception $exception) {
-                        throw new Exception("We failed to send you an email, check your email settings and try again later or contact support.");
+                if ($this->otpToConsole()) {
+                    $this->printOtp($username, $otp, $action);
+                }
+                else {
+                    if ($isEmail && config('mbc.otp.email_enabled')) {
+                        // Send OTP to email
+                        $mailView = "emails.pincode";
+                        $mailSubject = "MBC Verification Code";
+                        $mailSalutation = "Dear User";
+                        try {
+                            // Send the OTP email
+                            Mail::to($username)->send(new MailSender($mailSubject, $mailSalutation, $mailMessage, $mailView));
+                        } catch (Exception $exception) {
+                            throw new Exception("We failed to send you an email, check your email settings and try again later or contact support.");
+                        }
+                    } elseif (!$isEmail && config('mbc.otp.sms_enabled')) {
+                        // If it's a phone number, send OTP via SMS
+                        try {
+                            $smsMessage = "Your verification code is {$otp}.";
+                            $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
+                                'access_key' => config('services.sms.key'),
+                                'phone' => $username,
+                                'message' => $smsMessage,
+                            ));
+                        } catch (Exception $exception) {
+                            throw new Exception("We failed to send you an SMS, check your SMS settings and try again later or contact support.");
+                        }
+                    } else {
+                        throw new Exception("OTP channel (email or SMS) is not enabled.");
                     }
-                } elseif (!$isEmail && config('mbc.otp.sms_enabled')) {
-                    // If it's a phone number, send OTP via SMS
-                    try {
-                        $smsMessage = "Your verification code is {$otp}.";
-                        $sms = Helper::Post(config('services.sms.base_url'), config('services.sms.uri'), array(
-                            'access_key' => config('services.sms.key'),
-                            'phone' => $username,
-                            'message' => $smsMessage,
-                        ));
-                    } catch (Exception $exception) {
-                        throw new Exception("We failed to send you an SMS, check your SMS settings and try again later or contact support.");
-                    }
-                } else {
-                    throw new Exception("OTP channel (email or SMS) is not enabled.");
                 }
 
                 // Expire any existing OTP

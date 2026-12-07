@@ -1779,7 +1779,7 @@
           }
         },
         {
-          "name": "Fetch comments",
+          "name": "Fetch comments (deprecated)",
           "request": {
             "method": "POST",
             "header": [
@@ -1811,6 +1811,81 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "Program comments (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/programs/{{program_id}}/comments?limit=20&cursor=&since_id=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "programs",
+                "{{program_id}}",
+                "comments"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "since_id",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first. Send meta.next_cursor back as cursor for older comments; since_id for new ones."
+          }
+        },
+        {
+          "name": "Comment replies (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}/replies?limit=20&cursor=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}",
+                "replies"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Oldest first."
           }
         },
         {
@@ -1997,6 +2072,30 @@
                 "comments",
                 "{{comment_id}}",
                 "reactions"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Remove my reaction",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}/reaction",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}",
+                "reaction"
               ]
             },
             "description": ""
