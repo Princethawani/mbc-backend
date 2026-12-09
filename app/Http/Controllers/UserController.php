@@ -17,6 +17,8 @@ use App\Helpers\UserSession;
 use Illuminate\Http\Request;
 use App\Models\ServiceProvider;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 use App\Helpers\SubscriptionHelper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -126,17 +128,24 @@ class UserController extends Controller
             $status = PENDING;
             $password = Hash::make("{$this->salt}{$request->password}");
 
-            $query = "(phone = '{$phone}'";
-
-            $query .= !empty($email) ? " OR email = '{$email}')" : ")";
-
-            # Check if user already exist
-            $user = User::whereRaw($query)
-                ->whereNotNull("name")
-                ->whereNotNull("country")
-                ->whereNotNull("city")
-                ->whereNotNull("password")
-                ->first();
+            # Check if user already exist. Only match on the identifiers actually sent,
+            # so an empty phone never matches another account whose phone is ''.
+            # city is optional at registration, so it must not be part of this check.
+            $user = null;
+            if (!empty($phone) || !empty($email)) {
+                $user = User::where(function ($q) use ($phone, $email) {
+                        if (!empty($phone)) {
+                            $q->orWhere('phone', $phone);
+                        }
+                        if (!empty($email)) {
+                            $q->orWhere('email', $email);
+                        }
+                    })
+                    ->whereNotNull("name")
+                    ->whereNotNull("country")
+                    ->whereNotNull("password")
+                    ->first();
+            }
 
             if(!empty($user)) {
                 if(!empty($email) && empty($user->email)) {
@@ -261,6 +270,15 @@ class UserController extends Controller
 
             $otpCode = $code->code;
             DB::commit();
+        }
+        catch (QueryException $exception) {
+            DB::rollBack();
+            # Never send SQL (and its bound values, e.g. password hashes) to the app.
+            Log::error('registerAPI query failed', ['error_info' => $exception->errorInfo]);
+            $message = ($exception->errorInfo[1] ?? null) === 1062
+                ? "Your email or phone is already registered by another user."
+                : "Registration failed, try again.";
+            return Helper::APIResponse(0, $message, HTTP_FAILED);
         }
         catch (Exception $exception) {
             DB::rollBack();
