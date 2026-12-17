@@ -48,6 +48,35 @@ npm ci --prefix deploy/echo-server
 node deploy/echo-server/node_modules/laravel-echo-server/bin/server.js start --config=laravel-echo-server.json
 ```
 
+### Local development with Docker
+
+Everything (PHP 8.3, MySQL 8, Redis, queue worker, echo server) runs in containers; you only need Docker.
+On Windows, clone inside WSL (e.g. `~/code`), not on the Windows drive: a few font files in `public/css/` have `?` in their names, which Windows can't create.
+
+```bash
+cp .env.docker.example .env
+docker compose build
+docker compose run --rm app composer install
+docker compose run --rm app php artisan key:generate
+docker compose run --rm app php artisan migrate                          # empty database from database/schema
+docker compose run --rm app php artisan db:seed --class=LocalDevSeeder   # roles + admin@example.test / password
+docker compose up -d
+```
+
+| Service | What | From your machine |
+|---|---|---|
+| `app` | `php artisan serve` | http://localhost:8000 (portal, `/api/...`, `/api-docs`) |
+| `queue` | `php artisan queue:work` (emails, broadcasts) | restart it after code changes: `docker compose restart queue` |
+| `mysql` | MySQL 8, databases `mbc` and `mbc_testing` | `127.0.0.1:3307`, root / password |
+| `redis` | Redis 7 | `127.0.0.1:6380` |
+| `echo` | `laravel-echo-server` | `localhost:6002` |
+
+- Run any command in the container: `docker compose run --rm app php artisan …` (or `docker compose exec app …` while it's up).
+- Tests: `docker compose run --rm app php artisan test` (uses `mbc_testing`).
+- OTP codes and emails aren't sent; they're written to `storage/logs/`.
+- Different ports: set `APP_PORT`, `DB_FORWARD_PORT` or `REDIS_FORWARD_PORT` in your shell or a `.env` value before `docker compose up`.
+- Start over with an empty database: `docker compose down -v`.
+
 > **Use a database close to the app.** Each query to a remote database pays the full network round trip. With a database ~200 ms away, pages take seconds and the Dashboard (≈75 queries) takes over 30 s. For development, use a local copy of the database.
 
 ---
