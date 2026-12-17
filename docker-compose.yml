@@ -1,0 +1,95 @@
+# Local development stack. Not for production (see README → Deploying).
+#
+#   cp .env.docker.example .env
+#   docker compose build
+#   docker compose run --rm app composer install
+#   docker compose run --rm app php artisan key:generate
+#   docker compose run --rm app php artisan migrate
+#   docker compose run --rm app php artisan db:seed --class=LocalDevSeeder
+#   docker compose up -d            # portal: http://localhost:8000
+#
+# Details: README → "Local development with Docker".
+
+name: mbc
+
+x-php: &php
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    args:
+      UID: "${UID:-1000}"
+      GID: "${GID:-1000}"
+  volumes:
+    - .:/var/www/html
+  environment:
+    # Real environment variables win over .env and over phpunit.xml's non-forced values,
+    # so the app and the tests both reach the containers below.
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_USERNAME: root
+    DB_PASSWORD: password
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    PHP_CLI_SERVER_WORKERS: "4"
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  app:
+    <<: *php
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+  queue:
+    <<: *php
+    command: php artisan queue:work --tries=3 --timeout=300
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    # The mysql client in the PHP image (MariaDB's) needs the classic auth plugin.
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: mbc
+    ports:
+      - "${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_FORWARD_PORT:-6380}:6379"
+
+  echo:
+    image: node:18-alpine
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    command: >
+      sh -c "npm ci --prefix deploy/echo-server --no-audit --no-fund &&
+             node deploy/echo-server/node_modules/laravel-echo-server/bin/server.js start --config=laravel-echo-server.json"
+    environment:
+      LARAVEL_ECHO_SERVER_REDIS_HOST: redis
+      LARAVEL_ECHO_SERVER_REDIS_PORT: "6379"
+      LARAVEL_ECHO_SERVER_AUTH_HOST: http://app:8000
+      LARAVEL_ECHO_SERVER_DEBUG: "true"
+    ports:
+      - "6002:6002"
+    depends_on:
+      - redis
+
+volumes:
+  mysql-data:

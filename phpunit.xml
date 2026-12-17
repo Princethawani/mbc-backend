@@ -28,10 +28,11 @@
         <server name="APP_ENV" value="testing" force="true"/>
         <server name="DB_CONNECTION" value="mysql" force="true"/>
         <server name="DB_DATABASE" value="mbc_testing" force="true"/>
-        <server name="DB_HOST" value="127.0.0.1"/>
-        <server name="DB_PORT" value="3306"/>
-        <server name="DB_USERNAME" value="root"/>
-        <server name="DB_PASSWORD" value="password"/>
+        <!-- <env>, not <server>: PHPUnit always overwrites $_SERVER, while <env> keeps a value already set (e.g. DB_HOST=mysql in Docker). -->
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="3306"/>
+        <env name="DB_USERNAME" value="root"/>
+        <env name="DB_PASSWORD" value="password"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>
@@ -45,6 +46,7 @@
         <server name="OTP_IN_APP_ENABLED" value="false" force="true"/>
         <server name="OTP_EMAIL_ENABLED" value="true" force="true"/>
         <server name="DASHBOARD_CACHE_MINUTES" value="0" force="true"/>
+        <server name="API_DOCS_PUBLIC" value="false" force="true"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
     </php>
 </phpunit>
